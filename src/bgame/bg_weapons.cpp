@@ -1,3 +1,4 @@
+#include "bg_mod_weapons.h" // mod: weapon clones
 #include "bg_weapons.h"
 #include "bg_local.h"
 #include "bg_public.h"
@@ -5342,6 +5343,8 @@ WeaponVariantDef *__cdecl BG_LoadWeaponVariantDef_FastFile(const char *name)
 {
     if ( !*name )
         return 0;
+    if ( BG_IsModWeaponCloneName(name) ) // mod: a weapon the engine makes from a loaded one (bg_mod_weapons.cpp)
+        return BG_ModWeaponClone(name);
     return DB_FindXAssetHeader(ASSET_TYPE_WEAPON, (char*)name, 1, -1).weapon;
 }
 

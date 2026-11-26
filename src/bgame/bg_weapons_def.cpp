@@ -1,3 +1,4 @@
+#include "bg_mod_weapons.h" // mod: weapon clones
 #include "bg_weapons_def.h"
 #include "bg_weapons.h"
 
@@ -424,6 +425,8 @@ bool __cdecl BG_IsDefaultWeapon(const char *name)
 {
     bool v2; // [esp+0h] [ebp-8h]
 
+    if ( BG_IsModWeaponCloneName(name) ) // mod: not an asset, a copy of one (bg_mod_weapons.cpp)
+        return false;
     v2 = BG_WeaponDefsFromRawFiles(); // zombies: was 'fs_game set' (see BG_WeaponDefsFromRawFiles)
     return !v2 && useFastFile->current.enabled && DB_IsXAssetDefault(ASSET_TYPE_WEAPON, name);
 }

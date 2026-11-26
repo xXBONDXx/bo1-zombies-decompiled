@@ -1,4 +1,5 @@
 #include "cl_scrn_mp.h"
+#include <ui/ui_atoms.h> // mod: UI_FillRect (the weapon heat bar)
 #include <ui/ui_modmenu.h> // mod: the Mods menu
 #include <game_sp/g_sp_measure.h>
 #include <gfx_d3d/r_font.h>
@@ -101,6 +102,59 @@ static void CL_DrawModFpsCounter()
     R_AddCmdDrawText(va("%i", shownFps), 0x7FFFFFFF, cls.consoleFont, 6.0f, 4.0f + h, 1.0f, 1.0f, 0.0f, fpsColor, 3);
 }
 
+// mod: the heat of a weapon that overheats (the engine's overheating, BG_PlayerWeaponOverheatUpdate; the Jet Gun of
+// mods/jetgun, bg_mod_weapons.cpp): a bar at the bottom right, above the ammo, while it is in the player's hands. Retail
+// zombies has no such weapon in a player's hands, so no HUD for it.
+static void CL_DrawModWeaponHeat(int localClientNum)
+{
+    if ( CL_GetLocalClientConnectionState(localClientNum) != CA_ACTIVE || !cls.uiStarted )
+        return;
+    if ( (CL_GetLocalClientUIGlobals(localClientNum)->keyCatchers & 0x10) != 0 ) // a menu is open
+        return;
+    cg_s *cgameGlob = CG_GetLocalClientGlobals(localClientNum);
+    if ( !cgameGlob || !cgameGlob->nextSnap )
+        return;
+    const playerState_s *ps = &cgameGlob->predictedPlayerState;
+    if ( !ps->weapon || !BG_IsOverheatingWeapon(ps->weapon) )
+        return;
+    const PlayerHeldWeapon *held = BG_GetHeldWeaponConst(ps, ps->weapon);
+    if ( !held )
+        return;
+    float heat = held->heatPercent;
+    if ( heat < 0.0f )
+        heat = 0.0f;
+    if ( heat > 100.0f )
+        heat = 100.0f;
+    const ScreenPlacement *scrPlace = &scrPlaceView[localClientNum];
+    const float w = 120.0f;
+    const float h = 8.0f;
+    const float x = -w - 24.0f; // from the right edge (alignment 3)
+    const float y = -96.0f; // from the bottom (alignment 3), above the ammo counter
+    static const float back[4] = { 0.0f, 0.0f, 0.0f, 0.55f };
+    static const float frame[4] = { 1.0f, 1.0f, 1.0f, 0.35f };
+    const float t = heat / 100.0f;
+    float fill[4] = { 0.95f, 0.85f - 0.65f * t, 0.2f - 0.15f * t, 0.9f };
+    if ( held->overHeating )
+    {
+        fill[0] = 1.0f; // blinks red while it cools down
+        fill[1] = 0.15f;
+        fill[2] = 0.1f;
+        fill[3] = (Sys_Milliseconds() / 250) % 2 ? 0.95f : 0.45f;
+    }
+    UI_FillRect(scrPlace, x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, 3, 3, frame);
+    UI_FillRect(scrPlace, x, y, w, h, 3, 3, back);
+    if ( t > 0.0f )
+        UI_FillRect(scrPlace, x, y, w * t, h, 3, 3, fill);
+    const float scale = 0.25f;
+    Font_s *font = UI_GetFontHandle(scrPlace, 0, scale);
+    if ( font )
+    {
+        static const float label[4] = { 1.0f, 1.0f, 1.0f, 0.85f };
+        UI_DrawText(scrPlace, (char *)(held->overHeating ? "OVERHEATED" : "HEAT"), 0x7FFFFFFF, font, x, y - 3.0f, 3, 3,
+            scale, held->overHeating ? fill : label, 3);
+    }
+}
+
 void __cdecl CL_DrawScreen(int localClientNum)
 {
     PROF_SCOPED("CL_DrawScreen");
@@ -123,6 +177,7 @@ void __cdecl CL_DrawScreen(int localClientNum)
     CG_DrawShaderWarming(); // zombies: SP 0x004075F9 (no-op in MP)
     CL_DrawModFpsCounter(); // mod
     UI_ModMenu_Draw(localClientNum); // mod: the Mods menu and its entry on the main menu (ui/ui_modmenu.cpp)
+    CL_DrawModWeaponHeat(localClientNum); // mod
     Con_DrawConsole(localClientNum);
     DevGui_Draw(localClientNum);
 }

@@ -294,6 +294,8 @@ set(SRC_BGAME
 	"${SRC_DIR}/bgame/bg_vehicle_anim.h"
 	"${SRC_DIR}/bgame/bg_vehicles_mp.cpp"
 	"${SRC_DIR}/bgame/bg_vehicles_mp.h"
+	"${SRC_DIR}/bgame/bg_mod_weapons.cpp"
+	"${SRC_DIR}/bgame/bg_mod_weapons.h"
 	"${SRC_DIR}/bgame/bg_weapons.cpp"
 	"${SRC_DIR}/bgame/bg_weapons.h"
 	"${SRC_DIR}/bgame/bg_weapons_ammo.cpp"

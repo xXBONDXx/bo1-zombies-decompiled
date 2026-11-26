@@ -1,3 +1,4 @@
+#include <bgame/bg_mod_weapons.h> // mod: weapon clones
 #include "cg_weapons.h"
 #include <bgame/bg_local.h>
 #include <cgame_mp/cg_local_mp.h>
@@ -5121,7 +5122,8 @@ void __cdecl CG_FireWeapon(
             isLocalPlayer = 0;
             isPlayer = 0;
         }
-        if ( CG_FireWeapon_GenerateMark(cent, ps, weaponDef) )
+        if ( CG_FireWeapon_GenerateMark(cent, ps, weaponDef)
+            && !BG_ModWeaponFiresNothing(BG_GetWeaponVariantDef(weapon)) ) // mod: no bullets, no impacts (the Jet Gun)
             DrawBulletImpacts((int)localClientNum, cent, tagName, ps, weapon, event, isPlayer || isLocalPlayer);
         if ( isPlayer && cent->pose.eType != 12 )
         {

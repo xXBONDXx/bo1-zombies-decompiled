@@ -1,3 +1,4 @@
+#include <bgame/bg_mod_weapons.h> // mod: weapon clones
 #include <sound/snd_bo1_trace.h>
 #include <game_sp/g_sp_vision.h>
 #include <game_sp/g_sp_testplan.h>
@@ -1600,7 +1601,7 @@ void Scr_ModWeaponLoaded()
 
     if ( *name && I_stricmp(name, "none") )
     {
-        if ( BG_FindWeaponIndexForName(name) )
+        if ( BG_FindWeaponIndexForName(name) || BG_ModWeaponClone(name) ) // mod: a clone of a loaded weapon counts
         {
             loaded = true;
         }

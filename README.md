@@ -53,6 +53,7 @@ original.
 | Wall weapons | Change what each wall buy sells (in-game edit mode, saved per map) | every map |
 | Mystery Box contents | Choose what the box gives, by kind or by name; box can stay put | every map |
 | Wonder Weapons Pack | Every Black Ops wonder weapon on every map (each from its home map: DLC maps need their pack) | every map |
+| Jet Gun | A new wonder weapon: hold fire to pull zombies into its intake and shred them; overheats (heat bar). Built by the engine from the Death Machine | every map |
 | Pack-a-Box | Repair a broken box; it only gives Pack-a-Punched wonder weapons (needs the pack) | maps with 2+ box spots |
 
 A mod is a folder in `mods/` with a `mod.cfg` that describes it to the menu. To add your own, see

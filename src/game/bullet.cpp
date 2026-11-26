@@ -1,3 +1,4 @@
+#include <bgame/bg_mod_weapons.h> // mod: weapon clones
 #include "bullet.h"
 extern int g_dobjTraceDebug; // xanim/dobj.cpp (a1 c13)
 #include <game_sp/g_sp_headless_move.h>
@@ -288,6 +289,8 @@ void __cdecl Bullet_Fire(
         __debugbreak();
     if ( !wp && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\game\\bullet.cpp", 904, 0, "%s", "wp") )
         __debugbreak();
+    if ( BG_ModWeaponFiresNothing(wp->weapVariantDef) ) // mod: a clone whose effect is scripted (the Jet Gun)
+        return;
     if ( !wp->weapDef
         && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\game\\bullet.cpp", 905, 0, "%s", "wp->weapDef") )
     {
