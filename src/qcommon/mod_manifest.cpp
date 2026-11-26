@@ -137,6 +137,14 @@ static const char *Modm_ReadLine(const char *p, ModmLine *line)
     return p;
 }
 
+// a file saved as UTF-8 with a byte order mark (Notepad does that)
+static const char *Modm_SkipBom(const char *text)
+{
+    if ( (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB && (unsigned char)text[2] == 0xBF )
+        return text + 3;
+    return text;
+}
+
 static bool Modm_Fail(char *err, int errSize, int lineNum, const char *what)
 {
     snprintf(err, errSize, "line %d: %s", lineNum, what);
@@ -160,6 +168,7 @@ bool ModManifest_Parse(ModInfo *mod, const char *text, char *err, int errSize)
     int lineNum = 0;
 
     err[0] = 0;
+    text = Modm_SkipBom(text);
     while ( *text )
     {
         text = Modm_ReadLine(text, &line);
@@ -462,6 +471,7 @@ void ModManifest_ApplyState(ModInfo *mods, int count, const char *stateText)
 {
     ModmLine line;
 
+    stateText = Modm_SkipBom(stateText);
     while ( *stateText )
     {
         stateText = Modm_ReadLine(stateText, &line);

@@ -32,6 +32,7 @@
 #include <ui/keycodes.h>
 #include <gfx_d3d/r_font.h>
 #include <win32/win_main.h>
+#include <qcommon/threads.h>
 #include <win32/win_shared.h>
 
 #define MODMENU_STATE_FILE "players\\bo1_mods.cfg"
@@ -54,6 +55,7 @@ static int s_top;
 static char s_savedState[4096]; // the selection when the menu opened
 static char s_message[256]; // an error under the list
 static char s_relaunch[2048]; // the command line Apply starts at exit ("" = none)
+static bool s_notRunning; // the saved selection is not what this exe was started with: Apply restarts even unchanged
 
 // ---------------------------------------------------------------------------------------------------------------
 // files
@@ -137,6 +139,38 @@ static const char *ModMenu_FindNoCase(const char *text, const char *word)
     return 0;
 }
 
+// a + command of the command line ("+set fs_game", "+devmap"), not text inside a quoted value such as a folder path
+static const char *ModMenu_FindCommand(const char *args, const char *command)
+{
+    const size_t len = strlen(command);
+    bool quoted = false;
+    for ( ; *args; ++args )
+    {
+        if ( *args == '"' )
+            quoted = !quoted;
+        else if ( !quoted && *args == '+' && !_strnicmp(args, command, len)
+                  && (args[len] == ' ' || args[len] == '\t' || !args[len]) )
+            return args;
+    }
+    return 0;
+}
+
+// a command line's own mods or map: the Mods menu's part (bo1_modargs first), or a launcher's (tools\mod-launcher.hta)
+static const char *const s_ownModCommands[] = { MODMENU_MARKER, "+set fs_game", "+set fs_mods", "+devmap", "+map" };
+
+// where the mods' part of a command line starts (the first of the commands above), or its end
+static const char *ModMenu_FindModPart(const char *args)
+{
+    const char *first = args + strlen(args);
+    for ( const char *command : s_ownModCommands )
+    {
+        const char *at = ModMenu_FindCommand(args, command);
+        if ( at && at < first )
+            first = at;
+    }
+    return first;
+}
+
 // the part of a full command line after the program name
 static const char *ModMenu_SkipProgram(const char *cmdLine)
 {
@@ -212,9 +246,8 @@ static bool ModMenu_ComposeCommandLine(const char *modArgs, char *out, int size)
 
     strncpy(base, args, sizeof(base) - 1); // plain CRT here: this also runs before the engine is up
     base[sizeof(base) - 1] = 0;
-    char *marker = (char *)ModMenu_FindNoCase(base, MODMENU_MARKER);
-    if ( marker )
-        *marker = 0;
+    // everything from the first mod or map command on goes (a launcher's own mods and +devmap too)
+    *(char *)ModMenu_FindModPart(base) = 0;
     size_t len = strlen(base);
     while ( len > 0 && base[len - 1] == ' ' )
         base[--len] = 0;
@@ -265,17 +298,10 @@ bool Sys_ModMenu_RelaunchWithMods()
     char once[8];
     const char *args = ModMenu_SkipProgram(GetCommandLineA());
 
+    ModMenu_LoadBoot(); // also when nothing is relaunched: the manifests are what the map rules read
     // a command line that names its own mods or map, a dedicated or headless (test) run: as started
-    static const char *const own[] = { "bo1_modargs", "fs_game", "fs_mods", "+devmap", "+map ", "bo1_headless", "dedicated" };
-    for ( const char *word : own )
-    {
-        if ( ModMenu_FindNoCase(args, word) )
-        {
-            ModMenu_LoadBoot(); // the manifests are still what the map rules read
-            return false;
-        }
-    }
-    ModMenu_LoadBoot();
+    if ( *ModMenu_FindModPart(args) || ModMenu_FindCommand(args, "+set bo1_headless") || ModMenu_FindCommand(args, "+set dedicated") )
+        return false;
     // one relaunch per start, whatever happens: the started exe carries bo1_modargs, and this is the second lock
     if ( GetEnvironmentVariableA("BO1_MODS_RELAUNCH", once, sizeof(once)) )
         return false;
@@ -426,6 +452,15 @@ static void ModMenu_Open()
     s_menuCount = ModMenu_LoadMods(s_menuMods);
     ModMenu_LoadState(s_menuMods, s_menuCount);
     ModManifest_WriteState(s_menuMods, s_menuCount, s_savedState, sizeof(s_savedState));
+    // is the saved selection what this exe runs? (not after a start with a launcher's own mods, or a skipped relaunch)
+    static char savedArgs[1024];
+    char err[128];
+    const char *running = ModMenu_FindModPart(ModMenu_SkipProgram(GetCommandLineA()));
+    size_t runningLen = strlen(running);
+    while ( runningLen > 0 && running[runningLen - 1] == ' ' )
+        --runningLen;
+    s_notRunning = !ModManifest_BuildArgs(s_menuMods, s_menuCount, savedArgs, sizeof(savedArgs), err, sizeof(err))
+        || strlen(savedArgs) != runningLen || strncmp(savedArgs, running, runningLen) != 0;
     s_sel = 0;
     s_top = 0;
     s_message[0] = 0;
@@ -448,7 +483,7 @@ static void ModMenu_Apply()
     char err[128];
 
     s_message[0] = 0;
-    if ( !ModMenu_Dirty() )
+    if ( !ModMenu_Dirty() && !s_notRunning )
     {
         s_open = false;
         return;
@@ -512,8 +547,8 @@ bool UI_ModMenu_KeyEvent(int localClientNum, int key, int down)
         }
         return false;
     }
-    if ( !down )
-        return true;
+    if ( !down ) // a key held since before the menu opened still gets its release
+        return false;
     ModMenu_BuildRows();
     const ModMenuRow *row = &s_rows[s_sel];
     ModOption *opt = row->type == MODROW_OPTION ? &s_menuMods[row->mod].options[row->option] : 0;
@@ -552,7 +587,17 @@ bool UI_ModMenu_KeyEvent(int localClientNum, int key, int down)
     case K_SPACE:
     case K_MOUSE1:
         if ( row->type == MODROW_MOD )
-            ModManifest_SetEnabled(s_menuMods, s_menuCount, row->mod, !s_menuMods[row->mod].enabled);
+        {
+            // ticking a mod can untick one above it (conflicts), which moves the rows: stay on this mod's row
+            const int mod = row->mod;
+            ModManifest_SetEnabled(s_menuMods, s_menuCount, mod, !s_menuMods[mod].enabled);
+            ModMenu_BuildRows();
+            for ( int i = 0; i < s_rowCount; ++i )
+            {
+                if ( s_rows[i].type == MODROW_MOD && s_rows[i].mod == mod )
+                    s_sel = i;
+            }
+        }
         else if ( row->type == MODROW_OPTION && opt->type != MODOPT_INT )
             ModMenu_ChangeOption(opt, 1, 1);
         else if ( row->type == MODROW_APPLY )
@@ -696,10 +741,8 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
     ModMenu_Text(scrPlace, "Changes need a restart of the game", right, top + 22.0f, smallScale, dim, 2);
     UI_FillRect(scrPlace, left, top + 30.0f, right - left, 1.0f, 2, 2, line);
 
-    if ( !s_menuCount )
-        ModMenu_Text(scrPlace, "No mods found (a mod is a folder mods\\<name> with a mod.cfg).", left, listTop + 14.0f, rowScale, text, 0);
-
     const bool dirty = ModMenu_Dirty();
+    const bool canApply = dirty || s_notRunning;
     for ( int i = s_top; i < s_rowCount && i < s_top + MODMENU_VISIBLE_ROWS; ++i )
     {
         const ModMenuRow *row = &s_rows[i];
@@ -743,8 +786,8 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
         }
         else if ( row->type == MODROW_APPLY )
         {
-            ModMenu_Text(scrPlace, dirty ? "APPLY AND RESTART THE GAME" : "APPLY (nothing changed)", left, baseline, rowScale,
-                dirty ? (selected ? white : accent) : dim, 0);
+            ModMenu_Text(scrPlace, canApply ? "APPLY AND RESTART THE GAME" : "APPLY (nothing changed)", left, baseline, rowScale,
+                canApply ? (selected ? white : accent) : dim, 0);
         }
         else
         {
@@ -761,6 +804,10 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
     // what the selected row is
     float y = listBottom + 32.0f;
     const ModMenuRow *row = &s_rows[s_sel];
+    if ( !s_menuCount )
+        y = ModMenu_Paragraph(scrPlace, "No mods found. A mod is a folder mods\\<name> next to the game with a mod.cfg in it.", left, y, right - left, smallScale, text, 2);
+    if ( s_notRunning && !dirty )
+        y = ModMenu_Paragraph(scrPlace, "The game was not started with this selection. Apply restarts it with what is ticked here.", left, y, right - left, smallScale, accent, 2);
     if ( row->type == MODROW_MOD )
         y = ModMenu_Paragraph(scrPlace, s_menuMods[row->mod].description, left, y, right - left, smallScale, text, 4);
     else if ( row->type == MODROW_OPTION )
@@ -780,7 +827,7 @@ void UI_ModMenu_Draw(int localClientNum)
     static cmd_function_s openCmd;
     static bool registered;
 
-    if ( !registered )
+    if ( !registered && Sys_IsMainThread() ) // the screen is also drawn from the render thread while a map loads
     {
         registered = true;
         Cmd_AddCommandInternal("bo1_mods", ModMenu_OpenCmd_f, &openCmd);
