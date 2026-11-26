@@ -58,7 +58,7 @@ zones zombie_pentagon zombie_temple zombie_coast if horde_enemy_napalm horde_ene
 | `option <dvar> bool <default> "<label>" ["<hint>"] [always]` | An On / Off row. |
 | `option <dvar> int <default> <min> <max> <step> "<label>" ["<hint>"] [always] [capacity]` | A number row. |
 | `option <dvar> choice <default value> "<label>" ["<hint>"] [always]` | A row with a list of values; the `choice <value> "<text>"` lines under it are the values. |
-| `zones <map> <zone> ... [if <dvar> ...] [unless <dvar> ...]` | Extra zones (other maps' fastfiles, `bo1_mod_zones`) to load on that map (`*` = every map; the map's own zone is skipped). `if`: only when one of the dvars is on (not 0; a dvar that is not set counts with its option's default). `unless`: not when one of them is on. The game loads at most 6 other maps at once: the menu refuses a selection that needs more. |
+| `zones <map> <zone> ... [if <dvar> ...] [unless <dvar> ...]` | Extra zones (other maps' fastfiles, `bo1_mod_zones`) to load on that map (`*` = every map; the map's own zone is skipped). `if`: only when one of the dvars is on (not 0; a dvar that is not set counts with its option's default). `unless`: not when one of them is on. The game loads at most 10 other maps at once: the menu refuses a selection that needs more, and says when it is above 6 (what has been measured). Maps that are not installed do not count. |
 
 An option's dvar is put on the command line only when its value differs from the default, unless the line says
 `always`. `capacity` on a number means "this many zombies alive at once": the game then also raises the engine's own
@@ -104,8 +104,10 @@ Not possible from a mod script, so not done:
 
 Known limits, since none of this could be run before it shipped:
 
-- **Loading time and memory.** Each extra map adds loading time and memory; the full Wonder Weapons Pack loads five or
-  six. If a map fails to load with an asset limit error, turn some groups off.
+- **Loading time and memory.** Each extra map adds loading time and memory (128 MB reserved per map at start-up); the
+  full Wonder Weapons Pack loads five or six, with More weapons and Matryoshka up to nine. Six at once has been measured;
+  above that the engine's limits were raised for it but it has not been played. If a map fails to load ("Exceeded limit",
+  "increase XASSET_ENTRY_POOL_SIZE") or the game runs out of memory, turn some groups off and send the console lines.
 - **Visual effects.** Weapons whose scripts come from another map (V-R11, Scavenger, 31-79, Wave Gun, QED, Gersch,
   Matryoshka) are set up the way their home map does it. Their client-side effects use numbers the host map may also
   use, so some effects (a zombie glowing, shrinking or swelling) can be missing or wrong. The weapons should still

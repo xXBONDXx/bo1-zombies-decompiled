@@ -49,18 +49,18 @@
 #define POOLSIZE_DESTRUCTIBLEDEF  64
 #define POOLSIZE_DESTRUCTIBLEDEF_MOD 128 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_XANIM            6000 // zombies: SP g_poolSize (.data 0x00B73EF8); MP was 5100, and a resident common_mp (3355) + common_zombie (1893) + Five (215) + code zones (12) = 5475
-#define POOLSIZE_XANIM_MOD 8000 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_XANIM_MOD 12000 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_XMODEL           1000
-#define POOLSIZE_XMODEL_MOD 2000 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_XMODEL_MOD 3000 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_MATERIAL         4096
 #define POOLSIZE_MATERIAL_MOD 6144 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_TECHSET          2048
-#define POOLSIZE_TECHSET_MOD 3072 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_TECHSET_MOD 4096 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 //#define POOLSIZE_IMAGE             4224
 #define POOLSIZE_IMAGE            4608
-#define POOLSIZE_IMAGE_MOD 8192 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets). L62: 7168 ran out with Kino + temple coast moon pentagon cosmodrome (client); keep STREAM_MAX_IMAGE_PARTS_MOD equal
+#define POOLSIZE_IMAGE_MOD 16384 // mod (weapon mods, up to 10 zones: 8192 -> 16384, the xanim / xmodel / techset / sound / fx / rawfile / stringtable pools too): capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets). L62: 7168 ran out with Kino + temple coast moon pentagon cosmodrome (client); keep STREAM_MAX_IMAGE_PARTS_MOD equal
 #define POOLSIZE_SOUND            32
-#define POOLSIZE_SOUND_MOD 48 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_SOUND_MOD 64 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_SOUND_PATCH       16
 #define POOLSIZE_COL_MAP_SP        1
 #define POOLSIZE_COL_MAP_MP        1
@@ -84,7 +84,7 @@
 #define POOLSIZE_SNDDRIVERGLOBALS  1
 //#define POOLSIZE_FX                450
 #define POOLSIZE_FX               500
-#define POOLSIZE_FX_MOD 1600 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets). L60: 800 ran out with a client and temple+coast+moon on Five ("Exceeded limit of 800 'fx' assets"; a dedicated server loads no fx)
+#define POOLSIZE_FX_MOD 2400 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets). L60: 800 ran out with a client and temple+coast+moon on Five ("Exceeded limit of 800 'fx' assets"; a dedicated server loads no fx)
 #define POOLSIZE_IMPACTFX         4
 #define POOLSIZE_IMPACTFX_MOD 8 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_AITYPE            0
@@ -94,10 +94,10 @@
 #define POOLSIZE_CHARACTER         0
 #define POOLSIZE_XMODELALIAS       0
 #define POOLSIZE_RAWFILE          1024
-#define POOLSIZE_RAWFILE_MOD 2048 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_RAWFILE_MOD 3072 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 //#define POOLSIZE_STRINGTABLE       256
 #define POOLSIZE_STRINGTABLE      576
-#define POOLSIZE_STRINGTABLE_MOD 768 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
+#define POOLSIZE_STRINGTABLE_MOD 1024 // mod: capacity for bo1_mod_zones; in use only with it on the command line (DB_InitXAssets)
 #define POOLSIZE_PACKINDEX         16
 #define POOLSIZE_XGLOBALS          1
 #define POOLSIZE_DDL               24

@@ -117,10 +117,51 @@ static void ModMenu_LoadState(ModInfo *mods, int count)
         ModManifest_ApplyState(mods, count, text);
 }
 
+// a map's zone file is in the game's zone folder (zone\<language>\<name>.ff, or zone\<name>.ff): a DLC map pack the
+// player does not have is not. Plain file checks next to the exe: this also runs before the engine is up.
+static bool ModMenu_ZoneInstalled(const char *zone)
+{
+    char exe[MAX_PATH];
+    char base[MAX_PATH];
+    char path[MAX_PATH * 2];
+    WIN32_FIND_DATAA find;
+
+    const DWORD len = GetModuleFileNameA(NULL, exe, MAX_PATH);
+    if ( !len || len >= MAX_PATH )
+        return true;
+    char *slash = strrchr(exe, '\\');
+    if ( slash )
+        *slash = 0;
+    _snprintf(base, sizeof(base), "%s\\zone", exe);
+    base[sizeof(base) - 1] = 0;
+    _snprintf(path, sizeof(path), "%s\\%s.ff", base, zone);
+    path[sizeof(path) - 1] = 0;
+    if ( GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES )
+        return true;
+    _snprintf(path, sizeof(path), "%s\\*", base);
+    path[sizeof(path) - 1] = 0;
+    HANDLE h = FindFirstFileA(path, &find);
+    if ( h == INVALID_HANDLE_VALUE )
+        return false;
+    bool found = false;
+    do
+    {
+        if ( !(find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || find.cFileName[0] == '.' )
+            continue;
+        _snprintf(path, sizeof(path), "%s\\%s\\%s.ff", base, find.cFileName, zone);
+        path[sizeof(path) - 1] = 0;
+        found = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+    }
+    while ( !found && FindNextFileA(h, &find) );
+    FindClose(h);
+    return found;
+}
+
 static void ModMenu_LoadBoot()
 {
     if ( s_bootLoaded )
         return;
+    ModManifest_SetZoneInstalled(ModMenu_ZoneInstalled);
     s_bootCount = ModMenu_LoadMods(s_bootMods);
     ModMenu_LoadState(s_bootMods, s_bootCount);
     s_bootLoaded = true;
@@ -475,7 +516,7 @@ static void ModMenu_Open()
         s_missing[m][0] = 0;
         for ( int z = 0; z < s_menuMods[m].needCount; ++z )
         {
-            if ( DB_FileExists(s_menuMods[m].needZones[z], FFD_DEFAULT) || strstr(s_missing[m], s_menuMods[m].needPacks[z]) )
+            if ( ModMenu_ZoneInstalled(s_menuMods[m].needZones[z]) || strstr(s_missing[m], s_menuMods[m].needPacks[z]) )
                 continue;
             if ( s_missing[m][0] )
                 I_strncat(s_missing[m], sizeof(s_missing[m]), ", ");
@@ -838,6 +879,25 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
     const ModMenuRow *row = &s_rows[s_sel];
     if ( !s_menuCount )
         y = ModMenu_Paragraph(scrPlace, "No mods found. A mod is a folder mods\\<name> next to the game with a mod.cfg in it.", left, y, right - left, smallScale, text, 2);
+    // more other maps than the engine was measured with: allowed, but the player should know where a failure comes from
+    {
+        static char lastState[4096];
+        static int zones;
+        static char state[4096];
+        ModManifest_WriteState(s_menuMods, s_menuCount, state, sizeof(state));
+        if ( strcmp(state, lastState) )
+        {
+            static char args[1024];
+            char err[128];
+            I_strncpyz(lastState, state, sizeof(lastState));
+            zones = ModManifest_BuildArgs(s_menuMods, s_menuCount, args, sizeof(args), err, sizeof(err))
+                ? ModManifest_ArgsZoneCount(args) : 0;
+        }
+        if ( zones > MODM_TESTED_EXTRA_ZONES && row->type == MODROW_APPLY ) // under the Apply row's short text: room to spare
+            y = ModMenu_Paragraph(scrPlace, va("Loads %d other maps at once: more than has been tested (6). If a map fails to "
+                "load or the game runs out of memory, turn a mod or some of its options off.", zones),
+                left, y, right - left, smallScale, accent, 3);
+    }
     if ( s_notRunning && !dirty )
         y = ModMenu_Paragraph(scrPlace, "The game was not started with this selection. Apply restarts it with what is ticked here.", left, y, right - left, smallScale, accent, 2);
     if ( row->type == MODROW_MOD )

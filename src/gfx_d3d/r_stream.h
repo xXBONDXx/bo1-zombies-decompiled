@@ -103,7 +103,7 @@ struct StreamFrontendGlob
 // mod: sized for the bo1_mod_zones image pool (POOLSIZE_IMAGE_MOD 7168, db_registry.cpp), whose slots run past 4224.
 // Without bo1_mod_zones the loops still cover the retail 4224 parts (s_streamImageParts) and nothing else changes.
 #define STREAM_MAX_IMAGE_PARTS 4224
-#define STREAM_MAX_IMAGE_PARTS_MOD 8192 // mod: = POOLSIZE_IMAGE_MOD (db_registry.cpp; L62: 7168 -> 8192)
+#define STREAM_MAX_IMAGE_PARTS_MOD 16384 // mod: = POOLSIZE_IMAGE_MOD (db_registry.cpp; L62: 7168 -> 8192; the weapon mods' 10 zones: 16384)
 struct StreamImageParts
 {
     unsigned int loading[STREAM_MAX_IMAGE_PARTS_MOD / 32];

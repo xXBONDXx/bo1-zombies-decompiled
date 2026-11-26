@@ -8,7 +8,7 @@
 // compares the dvars with the launcher's. Differences that change nothing in the game are taken out first (below).
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -177,15 +177,18 @@ const sel = s => { writeFileSync(stateFile, s); return { args: run("args", state
   const k = sel("on horde\non mapkit\n");
   expect("unless", k.zones("zombie_pentagon") == "", k.zones("zombie_pentagon"));
 }
-{ // Matryoshka on top of every other group is a seventh map: refused; with one group off it fits
-  const r = sel("on wonderweapons\nopt wonderweapons wonder_dolls 1\n");
-  expect("seven maps refused", /^ERROR .*need 7 .*can load 6/.test(r.args), r.args);
-  const k = sel("on wonderweapons\nopt wonderweapons wonder_dolls 1\nopt wonderweapons wonder_babygun 0\n");
-  expect("dolls instead of the 31-79", !/^ERROR/.test(k.args) && /zombie_cosmodrome/.test(k.zones("zombie_pentagon")), k.args);
+{ // every map the weapon mods can borrow from at once: 9, within the engine's 10
+  const r = sel("on wonderweapons\nopt wonderweapons wonder_dolls 1\non moreweapons\nopt moreweapons moreweapons_waw2 1\non nightmare\n");
+  expect("nine maps allowed", !/^ERROR/.test(r.args) && /auto=(\S+ ){8}\S+$/.test(r.args), r.args);
+  expect("nine maps on Nacht", r.zones("zombie_cod5_prototype").split(" ").length == 9, r.zones("zombie_cod5_prototype"));
 }
-{ // more than six other maps at once is refused with a message
-  const r = sel("on wonderweapons\non moreweapons\nopt moreweapons moreweapons_waw2 1\n");
-  expect("zone cap", /^ERROR .*can load 6/.test(r.args), r.args);
+{ // more than ten is refused with a message (a mod of its own here: the shipped ones cannot reach eleven)
+  const dir = mkdtempSync(join(tmpdir(), "modtest-cap-"));
+  mkdirSync(join(dir, "big"));
+  writeFileSync(join(dir, "big", "mod.cfg"), "zones * " + Array.from({ length: 11 }, (_, i) => "zone" + i).join(" ") + "\n");
+  writeFileSync(stateFile, "on big\n");
+  const out = execFileSync(modtest, [dir, "args", stateFile], { encoding: "utf8" }).trim();
+  expect("zone cap", /^ERROR .*need 11 .*can load 10/.test(out), out);
 }
 { // unticking the pack unticks Pack-a-Box
   writeFileSync(stateFile, "on packabox\n");

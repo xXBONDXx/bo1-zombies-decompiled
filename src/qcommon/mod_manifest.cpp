@@ -826,8 +826,8 @@ bool ModManifest_BuildArgs(const ModInfo *mods, int count, char *out, int size, 
     Modm_MostZones(mods, count, stacked, mostZones, sizeof(mostZones));
     if ( Modm_CountWords(mostZones) > MODM_MAX_EXTRA_ZONES )
     {
-        snprintf(err, errSize, "These mods need %d other maps' weapons and enemies loaded at once; the game can load %d. "
-            "Turn a mod or some of its options off.", Modm_CountWords(mostZones), MODM_MAX_EXTRA_ZONES);
+        snprintf(err, errSize, "These mods need %d other maps loaded at once (their weapons and enemies); the game can "
+            "load %d. Turn a mod or some of its options off.", Modm_CountWords(mostZones), MODM_MAX_EXTRA_ZONES);
         out[0] = 0;
         return false;
     }
@@ -843,6 +843,33 @@ bool ModManifest_BuildArgs(const ModInfo *mods, int count, char *out, int size, 
         return false;
     }
     return true;
+}
+
+static ModZoneInstalledFn s_zoneInstalled;
+
+void ModManifest_SetZoneInstalled(ModZoneInstalledFn fn)
+{
+    s_zoneInstalled = fn;
+}
+
+int ModManifest_ArgsZoneCount(const char *args)
+{
+    const char *at = strstr(args, "bo1_mod_zones auto=");
+    if ( !at )
+        return 0;
+    at += strlen("bo1_mod_zones auto=");
+    int words = 0;
+    while ( *at && *at != '+' )
+    {
+        while ( *at == ' ' )
+            ++at;
+        if ( !*at || *at == '+' )
+            break;
+        ++words;
+        while ( *at && *at != ' ' )
+            ++at;
+    }
+    return words;
 }
 
 static bool Modm_HasWord(const char *list, const char *word)
@@ -895,8 +922,9 @@ void ModManifest_ZonesForMap(const ModInfo *mods, int count, const char (*stack)
                     ++p;
                 }
                 zone[n] = 0;
-                // the level's own zone is already loaded; a zone two mods ask for is loaded once
-                if ( n && Modm_Icmp(zone, mapName) && !Modm_HasWord(out, zone) )
+                // the level's own zone is already loaded; a zone two mods ask for is loaded once; one that is not
+                // installed is left out (the engine would skip it too)
+                if ( n && Modm_Icmp(zone, mapName) && !Modm_HasWord(out, zone) && (!s_zoneInstalled || s_zoneInstalled(zone)) )
                     Modm_Append(out, size, "%s%s", out[0] ? " " : "", zone);
             }
         }

@@ -23,7 +23,9 @@
 #define MODM_ARGS_MAX_CHARS 860
 #define MODM_ARGS_MAX_LINES 48
 // the engine loads at most this many bo1_mod_zones zones (BO1_MOD_ZONES_MAX, db_registry.h)
-#define MODM_MAX_EXTRA_ZONES 6
+#define MODM_MAX_EXTRA_ZONES 10
+// more than this many is more than the engine was measured with (L62: six on Kino): the menu says so
+#define MODM_TESTED_EXTRA_ZONES 6
 
 enum ModOptionType
 {
@@ -124,6 +126,13 @@ int ModManifest_WriteState(const ModInfo *mods, int count, char *out, int size);
 
 // the + commands for the enabled mods ("" when none is enabled). false: err (too long for the command line)
 bool ModManifest_BuildArgs(const ModInfo *mods, int count, char *out, int size, char *err, int errSize);
+
+// a zone's file is installed (a DLC map pack may not be): zones that are not are left out of every list below, and so
+// do not count towards MODM_MAX_EXTRA_ZONES. Not set: every zone counts as installed (tools/modtest).
+typedef bool (*ModZoneInstalledFn)(const char *zone);
+void ModManifest_SetZoneInstalled(ModZoneInstalledFn fn);
+// the number of other maps' zones the selection loads at most on one map (the names after "auto=" in its + commands)
+int ModManifest_ArgsZoneCount(const char *args);
 
 // bo1_mod_zones for a map (the command line says "auto=..."): the zone rules of the stacked mods (fs_mods order)
 // that support the map
