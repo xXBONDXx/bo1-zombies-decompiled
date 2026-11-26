@@ -107,6 +107,7 @@ extern const dvar_s *bo1_testlostdevice_close;
 extern const dvar_s *bo1_testfocusloss;
 extern const dvar_s *r_borderless;
 extern const dvar_s *r_vsync;
+extern const dvar_s *r_tripleBuffer;
 extern const dvar_s *r_clear;
 extern const dvar_s *r_clearColor;
 extern const dvar_s *r_clearColor2;

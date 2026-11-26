@@ -35,10 +35,12 @@ every pad logs a `sandbox: ...` line in games_mp.log).
 As in the original PC game, a mod keeps its own settings file: with `fs_game mods/sandbox` the game reads and writes
 `players\mods\sandbox\config.cfg` (under the folder the game runs from, `fs_homepath`), not `players\config.cfg`. The
 first time the sandbox runs, that file does not exist, so the sandbox starts with the game's defaults, not your
-settings: vsync on at 60 Hz (`r_vsync 1`, `r_displayRefresh "60 Hz"`), `com_maxfps 85`, `r_depthPrepass 1`, ... With
-vsync on, every frame that takes longer than 16.7 ms is shown for two refreshes (30 fps for that moment). the user's
-playtest of 2026-09-24 15:30 ran like that (the recorder shows 60 fps throughout; `players\mods\sandbox\config.cfg`
-has `r_vsync "1"`, `com_maxfps "85"`). To use your normal settings in the sandbox, copy `players\config.cfg` to
+settings: vsync on with triple buffering (`r_vsync 1`, `r_tripleBuffer 1`), full screen at the desktop's refresh rate
+(`r_displayRefresh`), `com_maxfps` at the monitor's refresh rate (85 on a monitor of 85 Hz or less), `r_depthPrepass 1`,
+... (see "Performance" in the top-level README.md). Before `r_tripleBuffer` existed, every frame that took longer than
+16.7 ms with vsync on was shown for two refreshes (30 fps for that moment). the user's playtest of 2026-09-24 15:30 ran
+with those older defaults (the recorder shows 60 fps throughout; `players\mods\sandbox\config.cfg` has `r_vsync "1"`,
+`com_maxfps "85"`). To use your normal settings in the sandbox, copy `players\config.cfg` to
 `players\mods\sandbox\config.cfg` once (with the game closed), or change them in the sandbox's options menu.
 
 ## The pads

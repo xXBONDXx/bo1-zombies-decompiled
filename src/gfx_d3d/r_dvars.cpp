@@ -110,6 +110,7 @@ const dvar_s *bo1_testlostdevice_close;
 const dvar_s *bo1_testfocusloss; // borderless: see R_RegisterDvars
 const dvar_s *r_borderless; // borderless: BO1Zombies's own (not in the exe), see R_RegisterDvars
 const dvar_s *r_vsync;
+const dvar_s *r_tripleBuffer; // perf: BO1Zombies's own (not in the exe), see R_RegisterDvars
 const dvar_s *r_clear;
 const dvar_s *r_clearColor;
 const dvar_s *r_clearColor2;
@@ -997,6 +998,16 @@ void __cdecl R_RegisterDvars()
                             1,
                             0x21u,
                             "Enable v-sync before drawing the next frame to avoid 'tearing' artifacts.");
+    // perf: BO1Zombies's own (neither BO1 exe has it). With v-sync the exe presents from one back buffer, so a frame
+    // that misses a refresh waits for the next one: 60 Hz drops straight to 30 fps for that frame (mods/sandbox/README.md).
+    // A second back buffer (triple buffering) lets the GPU start the next frame at once, at the cost of up to one more
+    // frame of input latency while the GPU keeps ahead of the display. Archived and latched like r_vsync: applied at
+    // startup or by vid_restart. No effect with r_vsync 0, and none for the headless client (its COPY swap chain).
+    r_tripleBuffer = _Dvar_RegisterBool(
+        "r_tripleBuffer",
+        1,
+        0x21u,
+        "With r_vsync 1: render into a second back buffer so a late frame does not halve the frame rate (vid_restart to apply)");
     r_clear = _Dvar_RegisterEnum("r_clear", r_clearNames, 2, 0, "Controls how the color buffer is cleared");
     r_clearColor = _Dvar_RegisterColor(
                                      "r_clearColor",

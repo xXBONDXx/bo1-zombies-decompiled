@@ -61,6 +61,15 @@ target_link_directories(BO1Zombies PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/nvapi
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT  /O2 /MP /W3 ${MSVC_WARNING_DISABLES} /permissive")
 set(CMAKE_CXX_FLAGS_DEBUG   "${CMAKE_CXX_FLAGS_DEBUG} /MTd /Od /MP /W3 ${MSVC_WARNING_DISABLES} /permissive")
 
+# BO1_LTCG: whole-program optimization for Release (/GL, /LTCG). The compiler inlines and optimizes across source files,
+# which takes CPU time off the main, server and render threads (zombie AI and script are CPU-bound late in a game), at
+# the cost of a much slower link. Off by default: turn it on with -DBO1_LTCG=ON and play a build before relying on it.
+option(BO1_LTCG "Release: whole-program optimization (/GL, /LTCG)" OFF)
+if (MSVC AND BO1_LTCG)
+    target_compile_options(BO1Zombies PRIVATE $<$<CONFIG:Release>:/GL>)
+    target_link_options(BO1Zombies PRIVATE $<$<CONFIG:Release>:/LTCG>)
+endif()
+
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_link_options(BO1Zombies PRIVATE $<$<CONFIG:Debug>:/INCREMENTAL>)
     target_compile_options(BO1Zombies PRIVATE $<$<CONFIG:Debug>:/ZI>)

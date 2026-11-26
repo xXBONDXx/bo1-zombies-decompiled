@@ -2258,6 +2258,23 @@ void COM_PlayIntroMovies()
 
 static const char *g_dedicatedEnumNames[4] = { "listen server", "dedicated LAN server", "dedicated internet server", NULL }; // idb
 
+// perf: com_maxfps' default follows the primary display. The exe registers 85, which on a 144 Hz (or faster) monitor
+// caps the game well below what the display shows, v-sync or not. A display above 85 Hz gets its own refresh rate:
+// the integer-ms limiter (Com_Frame_Try_Block_Function) runs that as 1000 / (1000 / Hz) fps (144 -> 166), just above
+// the display, so with v-sync (the default) the display paces the frames and the GPU draws none it cannot show. 85 Hz
+// and below keep the retail 85. com_maxfps is archived, so a saved value wins; only a new config sees this.
+static int Com_DefaultMaxFPS()
+{
+    DEVMODEA mode;
+
+    memset(&mode, 0, sizeof(mode));
+    mode.dmSize = sizeof(mode);
+    if ( EnumDisplaySettingsA(NULL, ENUM_CURRENT_SETTINGS, &mode) && mode.dmDisplayFrequency > 85
+        && mode.dmDisplayFrequency <= 1000 )
+        return (int)mode.dmDisplayFrequency;
+    return 85;
+}
+
 void Com_InitDvars()
 {
     unsigned int CpuCount; // eax
@@ -2296,7 +2313,7 @@ void Com_InitDvars()
     if (dedicated->current.integer)
         _Dvar_RegisterEnum("dedicated", g_dedicatedEnumNames, 0, 64, "Dedicated Server");
 #endif
-    com_maxfps = _Dvar_RegisterInt("com_maxfps", 85, 0, 1000, 1u, "Cap frames per second");
+    com_maxfps = _Dvar_RegisterInt("com_maxfps", Com_DefaultMaxFPS(), 0, 1000, 1u, "Cap frames per second"); // perf
     arcademode = _Dvar_RegisterBool("arcademode", 0, 0x100u, "Current game is an arcade mode game");
     zombiemode = _Dvar_RegisterBool("zombiemode", 0, 0x40u, "Current game is an zombie game");
     // zombies: command-line switch that adds SP's code zones (code_post_gfx, patch; SP exe 0x00571DB0) after the MP

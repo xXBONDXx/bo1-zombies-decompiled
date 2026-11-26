@@ -380,6 +380,13 @@ void __cdecl R_SetD3DPresentParameters(_D3DPRESENT_PARAMETERS_ *d3dpp, const Gfx
     d3dpp->EnableAutoDepthStencil = 0;
     d3dpp->AutoDepthStencilFormat = dx.depthStencilFormat;
     d3dpp->PresentationInterval = r_vsync->current.enabled ? 1 : 0x80000000;
+    // perf: r_tripleBuffer (r_dvars.cpp) - with v-sync, a second back buffer, so a frame that misses a refresh no longer
+    // stalls the GPU until the next one (60 -> 30 fps for that frame). COPY (the headless client) allows one only.
+    // The frame buffer render target keeps GetBackBuffer(0) (r_rendertarget.cpp): D3D9 rotates the buffers' memory
+    // behind the surfaces on Present, so index 0 is always the one to draw into next.
+    if ( r_vsync->current.enabled && r_tripleBuffer && r_tripleBuffer->current.enabled
+        && d3dpp->SwapEffect == D3DSWAPEFFECT_DISCARD )
+        d3dpp->BackBufferCount = 2;
     if ( !wndParms->hwnd
         && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\gfx_d3d\\r_init.cpp", 425, 0, "%s", "wndParms->hwnd") )
     {
@@ -743,7 +750,8 @@ void __cdecl R_CheckResizeWindow()
         || Dvar_HasLatchedValue(r_displayRefresh)
         || Dvar_HasLatchedValue(r_vsync)
         || Dvar_HasLatchedValue(r_fullscreen)
-        || Dvar_HasLatchedValue(r_borderless) ) // borderless: vid_restart applies a changed r_borderless
+        || Dvar_HasLatchedValue(r_borderless) // borderless: vid_restart applies a changed r_borderless
+        || (r_tripleBuffer && Dvar_HasLatchedValue(r_tripleBuffer)) ) // perf: and a changed r_tripleBuffer
     {
         dx.resizeWindow = 1;
         while ( dx.resizeWindow )
@@ -768,6 +776,8 @@ void __cdecl R_ResizeWindow()
     Dvar_MakeLatchedValueCurrent((dvar_s*)r_fullscreen);
     Dvar_MakeLatchedValueCurrent((dvar_s*)r_displayRefresh);
     Dvar_MakeLatchedValueCurrent((dvar_s*)r_borderless); // borderless
+    if (r_tripleBuffer)
+        Dvar_MakeLatchedValueCurrent((dvar_s*)r_tripleBuffer); // perf
     R_SetWndParms(&wndParms);
     R_StoreWindowSettings(&wndParms);
     hwnd = dx.windows[0].hwnd;
@@ -1353,6 +1363,7 @@ void __cdecl R_EnumDisplayModes(unsigned int adapterIndex)
     char *modeText; // [esp+C24h] [ebp-Ch]
     int refreshRateIndex; // [esp+C28h] [ebp-8h]
     int defaultResolutionIndex; // [esp+C2Ch] [ebp-4h]
+    D3DDISPLAYMODE desktopMode; // perf: the desktop's mode, for r_displayRefresh's default
 
     modeCountReported = dx.d3d9->GetAdapterModeCount(adapterIndex, D3DFMT_X8R8G8B8);
     dx.displayModeCount = 0;
@@ -1418,6 +1429,20 @@ void __cdecl R_EnumDisplayModes(unsigned int adapterIndex)
             defaultRefreshRateIndex = refreshRateIndex;
     }
     dx.refreshRateNameTable[refreshRateIndex] = 0;
+    // perf: default to the desktop's refresh rate when the adapter lists it. The exe's default is the lowest rate of at
+    // least 60 Hz, so a fresh config on a 144 Hz monitor switched it to 60 Hz in full screen. A saved r_displayRefresh
+    // (it is archived) is kept; only a new config sees this.
+    if ( dx.d3d9->GetAdapterDisplayMode(adapterIndex, &desktopMode) >= 0 )
+    {
+        for ( refreshRateIndex = 0; refreshRateIndex < refreshRateCount; ++refreshRateIndex )
+        {
+            if ( availableRefreshRates[refreshRateIndex] == (int)desktopMode.RefreshRate )
+            {
+                defaultRefreshRateIndex = refreshRateIndex;
+                break;
+            }
+        }
+    }
     r_displayRefresh = _Dvar_RegisterEnum(
                                              "r_displayRefresh",
                                              dx.refreshRateNameTable,

@@ -55,6 +55,13 @@ bool g_allowMature = true;
 int s_nosnd;
 SysInfo sys_info;
 
+// perf: hybrid graphics (a laptop with an integrated and a discrete GPU). The NVIDIA Optimus and AMD PowerXpress /
+// Switchable Graphics drivers start an exe on the discrete GPU when it exports these; without them the game could run
+// on the integrated one. A GPU chosen for BO1Zombies.exe in Windows' Graphics settings or the driver's control panel
+// still takes precedence. Read by the driver when the process starts; nothing in the game reads them.
+extern "C" __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
+extern "C" __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+
 // zombies: bo1_headless - a windowless test mode that never takes the desktop.
 // '+set bo1_headless 1' on the command line (read in WinMain, before anything can open a window) turns this
 // process into a dedicated LAN server bound to loopback that logs to main\console_mp.log (logfile 2) and never
@@ -1875,6 +1882,46 @@ static cmd_function_s Sys_HeadlessMenuAction_f_VAR;
 static cmd_function_s Sys_HeadlessItemKey_f_VAR;
 static cmd_function_s Sys_HeadlessMenuSweep_f_VAR;
 
+// perf: Windows 10 1709+ may run a process with power throttling ("EcoQoS": lower clocks, the efficiency cores of a
+// hybrid CPU) when it decides the user is not watching it, and Windows 11 then also ignores its 1 ms timer resolution
+// (timeBeginPeriod in Sys_Init). The frame limiter (R_WaitEndTime) and the frame start (Com_Frame_Try_Block_Function)
+// sleep in 1 ms steps, so either would stretch frames. Normal play opts out of both; the headless runs keep Windows'
+// defaults (tools\headless.ps1 starts them below normal priority on purpose). SetProcessInformation is resolved at
+// runtime (Windows 8+); before Windows 11 the timer flag is unknown and the call is repeated without it.
+static void Sys_DisablePowerThrottling()
+{
+    struct SysPowerThrottlingState
+    {
+        ULONG Version;
+        ULONG ControlMask;
+        ULONG StateMask;
+    };
+    typedef BOOL(WINAPI * SetProcessInformationFn)(HANDLE process, int infoClass, LPVOID info, DWORD infoSize);
+    const int processPowerThrottling = 4; // PROCESS_INFORMATION_CLASS ProcessPowerThrottling
+    const ULONG executionSpeed = 0x1; // PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+    const ULONG ignoreTimerResolution = 0x4; // PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION
+    HMODULE kernel;
+    SetProcessInformationFn setInfo;
+    SysPowerThrottlingState state;
+    const char *result;
+
+    kernel = GetModuleHandleA("kernel32.dll");
+    setInfo = kernel ? (SetProcessInformationFn)GetProcAddress(kernel, "SetProcessInformation") : NULL;
+    if ( !setInfo )
+        return;
+    // ControlMask: the policies the process sets itself; StateMask 0: each of them off
+    state.Version = 1; // PROCESS_POWER_THROTTLING_CURRENT_VERSION
+    state.ControlMask = executionSpeed | ignoreTimerResolution;
+    state.StateMask = 0;
+    result = "execution speed and timer resolution";
+    if ( !setInfo(GetCurrentProcess(), processPowerThrottling, &state, sizeof(state)) )
+    {
+        state.ControlMask = executionSpeed;
+        result = setInfo(GetCurrentProcess(), processPowerThrottling, &state, sizeof(state)) ? "execution speed" : "none";
+    }
+    Com_Printf(16, "perf: Windows power throttling turned off for: %s\n", result);
+}
+
 void __cdecl Sys_Init()
 {
     const char *BuildDisplayNameR; // eax
@@ -1884,6 +1931,8 @@ void __cdecl Sys_Init()
     _OSVERSIONINFOA osversion; // [esp+14h] [ebp-A0h] BYREF
 
     timeBeginPeriod(1u);
+    if ( !Sys_IsHeadless() )
+        Sys_DisablePowerThrottling(); // perf
     bo1_autoquit = _Dvar_RegisterInt("bo1_autoquit", 0, 0, 0x7FFFFFFF, 0, "zombies: quit this many ms after init (0 = off); for headless test runs");
     bo1_quitnotify = _Dvar_RegisterString("bo1_quitnotify", "", 0, "L20: headless - quit <level ms> of level time after level notify <name> fired <count> times (\"start_of_round,3,20000\"; empty = off)");
     bo1_dvardump = _Dvar_RegisterBool("bo1_dvardump", false, 0, "zombies: print every dvar (type, flags, reset, current) when bo1_autoquit fires");
