@@ -226,6 +226,12 @@ bool ModManifest_Parse(ModInfo *mod, const char *text, char *err, int errSize)
                 return Modm_Fail(err, errSize, lineNum, "stack <mod>");
             Modm_Copy(mod->stacks[mod->stackCount++], MODM_NAME, line.words[1]);
         }
+        else if ( !Modm_Icmp(key, "requires") && args == 1 )
+        {
+            if ( mod->requireCount >= MODM_MAX_STACKS || !ModManifest_ValidName(line.words[1]) )
+                return Modm_Fail(err, errSize, lineNum, "requires <mod>");
+            Modm_Copy(mod->required[mod->requireCount++], MODM_NAME, line.words[1]);
+        }
         else if ( !Modm_Icmp(key, "conflicts") && args == 1 )
         {
             if ( mod->conflictCount >= MODM_MAX_STACKS || !ModManifest_ValidName(line.words[1]) )
@@ -424,17 +430,62 @@ static bool Modm_Conflicts(const ModInfo *a, const ModInfo *b)
     return false;
 }
 
+static bool Modm_Requires(const ModInfo *a, const ModInfo *b)
+{
+    for ( int i = 0; i < a->requireCount; ++i )
+    {
+        if ( !Modm_Icmp(a->required[i], b->name) )
+            return true;
+    }
+    return false;
+}
+
 void ModManifest_SetEnabled(ModInfo *mods, int count, int index, bool enabled)
 {
-    if ( index < 0 || index >= count )
-        return;
-    mods[index].enabled = enabled;
-    if ( !enabled )
+    bool set[MODM_MAX_MODS];
+
+    if ( index < 0 || index >= count || count > MODM_MAX_MODS )
         return;
     for ( int m = 0; m < count; ++m )
+        set[m] = m == index;
+    // the closure: on = what it requires, and theirs; off = what requires it, and what requires those
+    for ( bool grew = true; grew; )
     {
-        if ( m != index && (Modm_Conflicts(&mods[index], &mods[m]) || Modm_Conflicts(&mods[m], &mods[index])) )
-            mods[m].enabled = false;
+        grew = false;
+        for ( int m = 0; m < count; ++m )
+        {
+            if ( set[m] )
+                continue;
+            for ( int s = 0; s < count && !set[m]; ++s )
+            {
+                if ( set[s] && (enabled ? Modm_Requires(&mods[s], &mods[m]) : Modm_Requires(&mods[m], &mods[s])) )
+                {
+                    set[m] = true;
+                    grew = true;
+                }
+            }
+        }
+    }
+    for ( int m = 0; m < count; ++m )
+    {
+        if ( set[m] )
+            mods[m].enabled = enabled;
+    }
+    if ( !enabled )
+        return;
+    // what conflicts with any of them goes off, with what requires it
+    for ( int m = 0; m < count; ++m )
+    {
+        if ( set[m] || !mods[m].enabled )
+            continue;
+        for ( int s = 0; s < count; ++s )
+        {
+            if ( set[s] && (Modm_Conflicts(&mods[s], &mods[m]) || Modm_Conflicts(&mods[m], &mods[s])) )
+            {
+                ModManifest_SetEnabled(mods, count, m, false);
+                break;
+            }
+        }
     }
 }
 
@@ -590,19 +641,57 @@ struct ModmSelection
 };
 static ModmSelection s_selection; // for Modm_SelectionOn, which has ModDvarOnFn's shape
 
-static bool Modm_SelectionOn(const char *dvar)
+static int Modm_SelectionOn(const char *dvar)
 {
     return Modm_SelectionDvarOn(s_selection.mods, s_selection.count, dvar);
 }
 
 // a zone rule's "if" / "unless"
+// an option's default in the manifests of the stacked mods: on unless it is 0 ("0" for a choice); false for a dvar no
+// stacked mod's option sets (a mod that is off sets nothing)
+static const char (*s_ruleStack)[MODM_NAME];
+static int s_ruleStackCount;
+
+static bool Modm_DefaultOn(const ModInfo *mods, int count, const char *dvar)
+{
+    char buf[32];
+    for ( int m = 0; m < count; ++m )
+    {
+        bool stacked = false;
+        for ( int s = 0; s < s_ruleStackCount && !stacked; ++s )
+            stacked = !Modm_Icmp(s_ruleStack[s], mods[m].name);
+        if ( !stacked )
+            continue;
+        for ( int o = 0; o < mods[m].optionCount; ++o )
+        {
+            ModOption opt = mods[m].options[o];
+            if ( Modm_Icmp(opt.dvar, dvar) )
+                continue;
+            opt.value = opt.def;
+            return strcmp(Modm_OptionValue(&opt, buf, sizeof(buf)), "0") != 0;
+        }
+    }
+    return false;
+}
+
+static const ModInfo *s_ruleMods;
+static int s_ruleCount;
+
+static bool Modm_On(ModDvarOnFn dvarOn, const char *dvar)
+{
+    const int state = dvarOn(dvar);
+    if ( state < 0 )
+        return s_ruleMods && Modm_DefaultOn(s_ruleMods, s_ruleCount, dvar);
+    return state > 0;
+}
+
 static bool Modm_RulePasses(const ModZoneRule *rule, ModDvarOnFn dvarOn)
 {
     bool pass = rule->ifCount == 0;
     for ( int i = 0; i < rule->ifCount && !pass; ++i )
-        pass = dvarOn(rule->ifDvars[i]);
+        pass = Modm_On(dvarOn, rule->ifDvars[i]);
     for ( int i = 0; i < rule->unlessCount && pass; ++i )
-        pass = !dvarOn(rule->unlessDvars[i]);
+        pass = !Modm_On(dvarOn, rule->unlessDvars[i]);
     return pass;
 }
 
@@ -727,6 +816,13 @@ bool ModManifest_BuildArgs(const ModInfo *mods, int count, char *out, int size, 
     // any dvar exists (db_registry.cpp, physicalmemory.cpp).
     char mostZones[256];
     Modm_MostZones(mods, count, stacked, mostZones, sizeof(mostZones));
+    if ( Modm_CountWords(mostZones) > MODM_MAX_EXTRA_ZONES )
+    {
+        snprintf(err, errSize, "These mods need %d other maps' weapons and enemies loaded at once; the game can load %d. "
+            "Turn a mod or some of its options off.", Modm_CountWords(mostZones), MODM_MAX_EXTRA_ZONES);
+        out[0] = 0;
+        return false;
+    }
     if ( mostZones[0] )
         ok = ok && Modm_Append(out, size, " +set bo1_mod_zones auto=%s", mostZones);
     int lines = 0;
@@ -762,6 +858,10 @@ void ModManifest_ZonesForMap(const ModInfo *mods, int count, const char (*stack)
     const char *mapName, ModDvarOnFn dvarOn, char *out, int size)
 {
     out[0] = 0;
+    s_ruleMods = mods;
+    s_ruleCount = count;
+    s_ruleStack = stack;
+    s_ruleStackCount = stackCount;
     for ( int s = 0; s < stackCount; ++s )
     {
         const ModInfo *mod = ModManifest_Find(mods, count, stack[s]);

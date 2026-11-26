@@ -1590,6 +1590,56 @@ void Scr_GetWeaponStowedModel()
     Scr_AddInt(0, SCRIPTINSTANCE_SERVER);
 }
 
+// mod: modweaponloaded( <name> ) - 1 when a weapon of that name is registered or its asset is in a loaded zone (the
+// level's, common_zombie, a bo1_mod_zones zone), else 0. PrecacheItem / GiveWeapon of a weapon that is not loaded is a
+// script error; the mods' weapon catalog (mods/_stack/maps/_modweapons.gsc) names weapons of every map and asks first.
+void Scr_ModWeaponLoaded()
+{
+    const char *name = Scr_GetString(0, SCRIPTINSTANCE_SERVER);
+    bool loaded = false;
+
+    if ( *name && I_stricmp(name, "none") )
+    {
+        if ( BG_FindWeaponIndexForName(name) )
+        {
+            loaded = true;
+        }
+        else
+        {
+            Sys_EnterCriticalSection(CRITSECT_DBHASH);
+            XAssetEntryPoolEntry *entry = DB_FindXAssetEntry(ASSET_TYPE_WEAPON, name);
+            loaded = entry && entry->entry.zoneIndex != 0; // zone 0 holds the default assets
+            Sys_LeaveCriticalSection(CRITSECT_DBHASH);
+        }
+    }
+    Scr_AddInt(loaded ? 1 : 0, SCRIPTINSTANCE_SERVER);
+}
+
+// mod: modsetsaveddvar( <name>, <value> ) - sets a dvar and keeps it in the player config (seta), so a mod can remember
+// a setting between games (mods/wallguns saves its wall layouts this way). Only names starting with a mod's prefix
+// are taken: this is not a way to change the game's own settings.
+void Scr_ModSetSavedDvar()
+{
+    static const char *const prefixes[] = { "wallguns_", "boxcontrol_", "packabox_", "moreweapons_", "mult_", "wonder_" };
+    const char *name = Scr_GetString(0, SCRIPTINSTANCE_SERVER);
+    const char *value = Scr_GetString(1, SCRIPTINSTANCE_SERVER);
+    bool allowed = false;
+
+    for ( const char *prefix : prefixes )
+        allowed = allowed || !I_strnicmp(name, prefix, (int)strlen(prefix));
+    if ( !allowed || !Dvar_IsValidName(name) )
+    {
+        Scr_ParamError(0, va("modsetsaveddvar: '%s' is not a mod setting", name), SCRIPTINSTANCE_SERVER);
+        return;
+    }
+    const dvar_s *dvar = Dvar_FindVar(name);
+    if ( !dvar )
+        dvar = _Dvar_RegisterString(name, "", 1, "mod: a setting a mod script saved (modsetsaveddvar)");
+    else if ( !(dvar->flags & 1) )
+        Dvar_AddFlags(dvar, 1);
+    Dvar_SetString((dvar_s *)dvar, value); // an archived dvar marks the config for writing (Com_WriteConfiguration)
+}
+
 void Scr_GetWeaponModel()
 {
     char *v0; // eax
@@ -16459,6 +16509,8 @@ BuiltinFunctionDef functions[] =
   { "precachemodel", Scr_PrecacheModel, 0 },
   { "precacheshellshock", Scr_PrecacheShellShock, 0 },
   { "precacheitem", Scr_PrecacheItem, 0 },
+  { "modweaponloaded", Scr_ModWeaponLoaded, 0 }, // mod
+  { "modsetsaveddvar", Scr_ModSetSavedDvar, 0 }, // mod
   { "precacheshader", Scr_PrecacheShader, 0 },
   { "precachestring", Scr_PrecacheString, 0 },
   { "precacherumble", FUNCTION_NULLSUB, 0 },

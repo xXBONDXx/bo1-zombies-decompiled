@@ -28,14 +28,16 @@ static std::string ReadFile(const std::string &path)
 }
 
 // a dvar's value as the composed command line sets it ("+set <dvar> <value>"), like the engine after start-up
-static bool ArgOn(const char *dvar)
+static int ArgOn(const char *dvar)
 {
     const std::string key = std::string("+set ") + dvar + " ";
     size_t at = g_args.rfind(key);
     if ( at == std::string::npos )
-        return false;
+        return -1;
     const std::string value = g_args.substr(at + key.size(), g_args.find(" +", at + 1) - at - key.size());
-    return !value.empty() && value != "0";
+    if ( value.empty() )
+        return -1;
+    return value != "0";
 }
 
 int main(int argc, char **argv)

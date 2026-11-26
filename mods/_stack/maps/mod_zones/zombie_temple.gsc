@@ -10,5 +10,9 @@ main()
 		level.mod_zone_enemy_init = [];
 	level.mod_zone_enemy_init["napalm"] = maps\_modenemies\_napalm::init;
 	level.mod_zone_enemy_init["sonic"] = maps\_modenemies\_sonic::init;
+	// mods/wonderweapons (maps\_modweapons::zone_weapons_init): Shangri-La's 31-79 JGb215
+	if ( !IsDefined( level.mod_zone_weapon_init ) )
+		level.mod_zone_weapon_init = [];
+	level.mod_zone_weapon_init["shrink_ray_zm"] = maps\_zombiemode_weap_shrink_ray::init;
 	maps\_modstack::run( "mod_zones/zombie_temple::main" );
 }

@@ -154,5 +154,40 @@ for (const mapkit of ["aldric_sanatorium", "sluice_works", "relay_station", "map
       for (const noperks of [false, true])
         check({ ...base, mapkit, horde, zinfo, noperks });
 
+// The weapon mods (no launcher to compare with): the manifest features they rely on.
+const expect = (what, cond, detail) => { ++cases; if (!cond) { ++failed; console.log("FAIL " + what + (detail ? ": " + detail : "")); } };
+const sel = s => { writeFileSync(stateFile, s); return { args: run("args", stateFile), state: run("state", stateFile),
+  zones: map => run("zones", map, stateFile) }; };
+{ // requires: ticking Pack-a-Box ticks the Wonder Weapons Pack; its zones then follow the pack's options' defaults
+  const r = sel("on packabox\n");
+  expect("requires", /^on wonderweapons$/m.test(r.state) && /^on packabox$/m.test(r.state), r.state);
+  expect("pack zones on Five", r.zones("zombie_pentagon") == "zombie_cosmodrome zombie_moon zombie_coast zombie_temple zombie_cod5_factory", r.zones("zombie_pentagon"));
+  expect("pack zones on Kino", r.zones("zombie_theater").split(" ").length == 6, r.zones("zombie_theater"));
+  expect("pack memory names", /bo1_mod_zones auto=(\S+ ){5}\S+$/.test(r.args), r.args);
+}
+{ // an option at its default is not on the command line, and its zone rule still counts (manifest default)
+  const r = sel("on wonderweapons\nopt wonderweapons wonder_coast 0\n");
+  expect("default not written", !/wonder_moon|wonder_wavegun/.test(r.args) && /wonder_coast 0/.test(r.args), r.args);
+  expect("option off drops its zone", !/zombie_coast/.test(r.zones("zombie_pentagon")) && /zombie_moon/.test(r.zones("zombie_pentagon")), r.zones("zombie_pentagon"));
+}
+{ // a default of a mod that is off counts for nothing (horde's specials stay off a map-kit map only when mapkit is on)
+  const r = sel("on horde\n");
+  expect("other mod's default ignored", r.zones("zombie_pentagon") == "zombie_temple", r.zones("zombie_pentagon"));
+  const k = sel("on horde\non mapkit\n");
+  expect("unless", k.zones("zombie_pentagon") == "", k.zones("zombie_pentagon"));
+}
+{ // more than six other maps at once is refused with a message
+  const r = sel("on wonderweapons\non moreweapons\nopt moreweapons moreweapons_waw2 1\n");
+  expect("zone cap", /^ERROR .*can load 6/.test(r.args), r.args);
+}
+{ // unticking the pack unticks Pack-a-Box
+  writeFileSync(stateFile, "on packabox\n");
+  expect("state round trip", /^on packabox$/m.test(run("state", stateFile)));
+}
+{ // every new mod together fits the command line
+  const r = sel("on multiplier\nopt multiplier mult_prices 200\non moreweapons\non wallguns\non boxcontrol\non wonderweapons\non packabox\non zinfo\non quickrestart\n");
+  expect("weapon mods together", !/^ERROR/.test(r.args), r.args);
+}
+
 console.log(cases + " combinations, " + failed + " differ from the launcher; longest mod command line " + longest + " characters");
 process.exit(failed ? 1 : 0);

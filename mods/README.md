@@ -48,6 +48,7 @@ zones zombie_pentagon zombie_temple zombie_coast if horde_enemy_napalm horde_ene
 | `order <n>` | Place in the list and in `fs_mods` (lower first; default 50). A mod that builds the map goes first (mapkit 10), rule changes after it (horde 20, nightmare 30), small add-ons last (zinfo 80, noperks 90). |
 | `gamedir <n>` | The mod may be `fs_game`: logs and saves go to `mods/<name>/`. Among the ticked mods the lowest number wins. Leave it out for small add-ons. |
 | `maps "<label>" <map> ...` | The mod only works on these maps. The label is shown in the list. On other maps the game leaves the mod's hooks and zones out. Without this line: every map. |
+| `requires <mod>` | Needs that mod: ticking this one ticks it too, unticking it unticks this one. The menu says so under the description. |
 | `conflicts <mod>` | Cannot be on together with that mod: ticking one unticks the other. |
 | `stack <mod>` | Whenever this mod is on, that mod's folder is put on the search path too, even if it is not ticked. |
 | `set <dvar> <value>` | `+set <dvar> <value>` whenever the mod is on. |
@@ -56,7 +57,7 @@ zones zombie_pentagon zombie_temple zombie_coast if horde_enemy_napalm horde_ene
 | `option <dvar> bool <default> "<label>" ["<hint>"] [always]` | An On / Off row. |
 | `option <dvar> int <default> <min> <max> <step> "<label>" ["<hint>"] [always] [capacity]` | A number row. |
 | `option <dvar> choice <default value> "<label>" ["<hint>"] [always]` | A row with a list of values; the `choice <value> "<text>"` lines under it are the values. |
-| `zones <map> <zone> ... [if <dvar> ...] [unless <dvar> ...]` | Extra zones (other maps' fastfiles, `bo1_mod_zones`) to load on that map (`*` = every map). `if`: only when one of the dvars is on (set and not 0). `unless`: not when one of them is on. |
+| `zones <map> <zone> ... [if <dvar> ...] [unless <dvar> ...]` | Extra zones (other maps' fastfiles, `bo1_mod_zones`) to load on that map (`*` = every map; the map's own zone is skipped). `if`: only when one of the dvars is on (not 0; a dvar that is not set counts with its option's default). `unless`: not when one of them is on. The game loads at most 6 other maps at once: the menu refuses a selection that needs more. |
 
 An option's dvar is put on the command line only when its value differs from the default, unless the line says
 `always`. `capacity` on a number means "this many zombies alive at once": the game then also raises the engine's own
@@ -66,6 +67,46 @@ Values and dvar names are single words (letters, digits, `_ . - /`).
 
 Up to 24 mods, 12 options per mod, 12 choices per option. A `mod.cfg` with a mistake is left out of the menu and the
 game's console says which line is wrong (`mods menu: mods\<name>\mod.cfg: line 7: ...`).
+
+## The weapon mods
+
+Multipliers, More weapons, Wall weapons, Mystery Box contents, the Wonder Weapons Pack and Pack-a-Box share one
+weapon list, `mods/_stack/maps/_modweapons.gsc`: every gun Black Ops zombies ships on any of its maps, with its
+Pack-a-Punched name, a display name and a wall price. A weapon only exists in a game when its map's assets are loaded:
+this map's, the common zombie assets (Ray Gun, Monkey Bombs and the BO1 guns most maps share), or another map's that a
+mod asks for (`zones` lines). The scripts ask the engine (`modweaponloaded`) and skip what is not there, so a weapon
+from a map that is not loaded is left out rather than breaking the game.
+
+| mod | what it does |
+| --- | --- |
+| Multipliers | Percentages for prices (wall guns and ammo, doors, debris, the box), points per hit and kill, starting points, zombies per round, zombie health, the speed ramp, power-up drops. |
+| More weapons | Every loaded gun goes in the box; World at War's guns come from Der Riese (and Shi No Numa / Verruckt). |
+| Wall weapons | Edit mode: melee at a wall buy to change what it sells (aim + melee: back one, crouch + melee: the original). Saved per map in your config (`wallguns_<map>`), used from the next game. Or a random weapon on every wall. |
+| Mystery Box contents | The box picks from the map's list or every loaded weapon, by kind; the box can stay put. Console: `boxcontrol_only "ray_gun_zm thundergun_zm"` for an exact list. |
+| Wonder Weapons Pack | Thundergun, Gersch, Matryoshka (Ascension), Wave Gun, QED (Moon), Scavenger, V-R11 (Call of the Dead), 31-79 JGb215 (Shangri-La), Winter's Howl (Five), Wunderwaffe DG-2 (Der Riese), on every map. |
+| Pack-a-Box | A spare box location starts broken. Repair it and every spin gives a Pack-a-Punched wonder weapon you don't have. Needs the Wonder Weapons Pack. |
+
+Not possible from a mod script, so not done:
+
+- **Weapons from other Call of Duty games** (World at War's own maps aside, Black Ops II, III and later). Their models
+  and animations are not in Black Ops, and a script cannot add assets; they would have to be converted into Black Ops
+  fastfiles with mod tools first. Every wonder weapon Black Ops zombies has is in the pack.
+- **Perk machine and Pack-a-Punch prices.** The original game keeps them inside the machines' own code, so
+  Multipliers leaves them as they are.
+
+Known limits, since none of this could be run before it shipped:
+
+- **Loading time and memory.** Each extra map adds loading time and memory; the full Wonder Weapons Pack loads five or
+  six. If a map fails to load with an asset limit error, turn some groups off.
+- **Visual effects.** Weapons whose scripts come from another map (V-R11, Scavenger, 31-79, Wave Gun, QED, Gersch,
+  Matryoshka) are set up the way their home map does it. Their client-side effects use numbers the host map may also
+  use, so some effects (a zombie glowing, shrinking or swelling) can be missing or wrong. The weapons should still
+  fire and kill.
+- **31-79 JGb215 off Shangri-La.** It shrinks zombies into Shangri-La's small zombie models, which other maps may not
+  have. If it misbehaves, turn off its group.
+
+The scripts write what they do to `games_mp.log` (`modweapons:`, `multiplier:`, `wallguns:`, `boxcontrol:`,
+`wonderweapons:`, `packabox:` lines).
 
 ## How a mod runs
 

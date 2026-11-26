@@ -19,6 +19,10 @@ would set with the ones `tools/horde_flags.js` and `tools/nightmare_flags.js` se
 mods were tested with. It also checks that the command line names as many extra zones as the launcher's (the engine
 sizes its memory from that). The few differences that change nothing in the game are listed in the script.
 
+It then checks the features the weapon mods rely on: `requires` (Pack-a-Box ticks the Wonder Weapons Pack), zone
+rules that fall back to an option's default, other mods' defaults not counting, the six-map limit, and that every
+weapon mod together still fits the command line.
+
 It ends with `0 differ from the launcher`. Run it after changing `mod_manifest.cpp` or a `mod.cfg` of horde,
 nightmare, zinfo, noperks or mapkit.
 

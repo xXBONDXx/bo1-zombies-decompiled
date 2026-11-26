@@ -341,10 +341,12 @@ bool UI_ModMenu_ModSupportsMap(const char *modName, const char *mapName)
     return !mod || ModManifest_SupportsMap(mod, mapName);
 }
 
-static bool ModMenu_DvarOn(const char *dvar)
+static int ModMenu_DvarOn(const char *dvar)
 {
     const char *value = Dvar_GetVariantString(dvar);
-    return value && *value && strcmp(value, "0");
+    if ( !value || !*value )
+        return -1; // not set: the manifest's default (an option at its default is not on the command line)
+    return strcmp(value, "0") != 0;
 }
 
 const char *UI_ModMenu_ZonesForMap(const char *mapName)
@@ -809,7 +811,20 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
     if ( s_notRunning && !dirty )
         y = ModMenu_Paragraph(scrPlace, "The game was not started with this selection. Apply restarts it with what is ticked here.", left, y, right - left, smallScale, accent, 2);
     if ( row->type == MODROW_MOD )
-        y = ModMenu_Paragraph(scrPlace, s_menuMods[row->mod].description, left, y, right - left, smallScale, text, 4);
+    {
+        // the description, and the mods this one needs (ticking it ticks them: ModManifest_SetEnabled)
+        const ModInfo *mod = &s_menuMods[row->mod];
+        char about[512];
+        I_strncpyz(about, mod->description, sizeof(about));
+        for ( int r = 0; r < mod->requireCount; ++r )
+        {
+            const ModInfo *need = ModManifest_Find(s_menuMods, s_menuCount, mod->required[r]);
+            I_strncat(about, sizeof(about), va(r ? ", %s" : " Needs: %s", need ? need->title : mod->required[r]));
+            if ( r == mod->requireCount - 1 )
+                I_strncat(about, sizeof(about), ".");
+        }
+        y = ModMenu_Paragraph(scrPlace, about, left, y, right - left, smallScale, text, 5);
+    }
     else if ( row->type == MODROW_OPTION )
         y = ModMenu_Paragraph(scrPlace, s_menuMods[row->mod].options[row->option].hint, left, y, right - left, smallScale, text, 3);
     else if ( row->type == MODROW_APPLY )

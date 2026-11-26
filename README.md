@@ -41,9 +41,19 @@ original.
 | No perk machines | Removes every perk machine | every map |
 | FPS counter | A small FPS number at the top left | every map |
 | Quick restart | After game over, R restarts the map | every map |
+| Multipliers | Prices, points, zombies per round, health, speed, power-up drops as percentages | every map |
+| More weapons | Every loaded gun in the box, plus World at War's classics | every map |
+| Wall weapons | Change what each wall buy sells (in-game edit mode, saved per map) | every map |
+| Mystery Box contents | Choose what the box gives, by kind or by name; box can stay put | every map |
+| Wonder Weapons Pack | Every Black Ops wonder weapon on every map | every map |
+| Pack-a-Box | Repair a broken box; it only gives Pack-a-Punched wonder weapons (needs the pack) | maps with 2+ box spots |
 
 A mod is a folder in `mods/` with a `mod.cfg` that describes it to the menu. To add your own, see
-[mods/README.md](mods/README.md).
+[mods/README.md](mods/README.md), which also covers the weapon mods' limits.
+
+These mods ship before anyone has played them: the engine changes are type-checked and the menu logic is tested,
+but the game scripts have only been checked by reading them. `games_mp.log` in the mod's folder says what each one
+did.
 
 ![](images/1.webp)
 

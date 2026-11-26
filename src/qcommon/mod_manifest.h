@@ -22,6 +22,8 @@
 // common.cpp); the mod part must leave room for the launcher's own settings (paths, window)
 #define MODM_ARGS_MAX_CHARS 860
 #define MODM_ARGS_MAX_LINES 48
+// the engine loads at most this many bo1_mod_zones zones (BO1_MOD_ZONES_MAX, db_registry.h)
+#define MODM_MAX_EXTRA_ZONES 6
 
 enum ModOptionType
 {
@@ -87,6 +89,8 @@ struct ModInfo
     ModSet offSets[MODM_MAX_SETS];
     int stackCount; // mods put in fs_mods together with this one
     char stacks[MODM_MAX_STACKS][MODM_NAME];
+    int requireCount; // mods that must be on whenever this one is (ModManifest_SetEnabled)
+    char required[MODM_MAX_STACKS][MODM_NAME];
     int conflictCount; // mods that cannot be on together with this one (ModManifest_SetEnabled)
     char conflicts[MODM_MAX_STACKS][MODM_NAME];
     int optionCount;
@@ -96,7 +100,9 @@ struct ModInfo
     bool enabled; // the menu's state
 };
 
-typedef bool (*ModDvarOnFn)(const char *dvar); // the dvar is set to something other than "" and "0"
+// a dvar's state: 1 set to something other than "0", 0 set to "0", -1 not set (the option's default in its manifest
+// counts then: an option at its default is not on the command line)
+typedef int (*ModDvarOnFn)(const char *dvar);
 
 bool ModManifest_ValidName(const char *name);
 void ModManifest_Init(ModInfo *mod, const char *name);
@@ -105,7 +111,8 @@ bool ModManifest_Parse(ModInfo *mod, const char *text, char *err, int errSize);
 void ModManifest_Sort(ModInfo *mods, int count);
 const ModInfo *ModManifest_Find(const ModInfo *mods, int count, const char *name);
 bool ModManifest_SupportsMap(const ModInfo *mod, const char *mapName);
-// turns a mod on or off; turning one on turns off the mods it conflicts with ("conflicts", from either side)
+// turns a mod on or off. On: also the mods it requires ("requires", and theirs), and off the mods any of those conflict
+// with ("conflicts", from either side). Off: also the mods that require it.
 void ModManifest_SetEnabled(ModInfo *mods, int count, int index, bool enabled);
 
 // the saved selection (players/bo1_mods.cfg): "on <mod>" and "opt <mod> <dvar> <value>" lines
