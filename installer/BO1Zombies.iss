@@ -35,6 +35,8 @@ Source: "..\dist\BO1Zombies\*"; DestDir: "{app}"; Flags: recursesubdirs createal
 [Icons]
 Name: "{autodesktop}\BO1 Zombies"; Filename: "{app}\BO1 Zombies.exe"; WorkingDir: "{app}"
 Name: "{autoprograms}\BO1 Zombies"; Filename: "{app}\BO1 Zombies.exe"; WorkingDir: "{app}"
+; the free gun pack is compiled once on the player's PC with the Black Ops Mod Tools (mods\freeguns\build_weapons.ps1)
+Name: "{autoprograms}\BO1 Zombies - Build free guns"; Filename: "{app}\Build free guns.bat"; WorkingDir: "{app}"
 
 [Run]
 Filename: "{app}\BO1 Zombies.exe"; WorkingDir: "{app}"; Description: "Play BO1 Zombies now (the first start copies the game files from your Black Ops install)"; Flags: postinstall nowait skipifsilent
