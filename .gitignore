@@ -426,3 +426,8 @@ FodyWeavers.xsd
 .idea/*
 Debug/*
 __BO1Zombies
+# the free gun pack: made by tools/weaponkit/weaponkit.py (the GitHub build makes it for the installer), compiled on the
+# player's PC by "Build free guns.bat"
+mods/freeguns/modtools/
+mods/freeguns/mod.ff
+mods/freeguns/build_weapons.log

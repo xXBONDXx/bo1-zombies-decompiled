@@ -28,5 +28,8 @@ $crt = Get-ChildItem 'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Redist\MS
     Sort-Object FullName | Select-Object -Last 1
 if ($crt) { Copy-Item (Join-Path $crt.FullName '*.dll') $Out } else { Write-Warning 'Visual C++ runtime not found: not packaged' }
 Copy-Item (Join-Path $root 'README.md') $Out
+# the free gun pack: compiled on the player's PC with the Black Ops Mod Tools (mods\freeguns\build_weapons.ps1)
+Copy-Item (Join-Path $root 'Build free guns.bat') $Out
+if (-not (Test-Path (Join-Path $Out 'mods\freeguns\modtools\mod.csv'))) { Write-Warning 'mods\freeguns\modtools is missing: run tools\weaponkit\weaponkit.py first' }
 "packaged: $Out"
 Get-ChildItem $Out | Select-Object Name, Length | Format-Table -AutoSize

@@ -95,6 +95,24 @@ without that map's weapons: the game skips a map that is not installed (`mod: ex
 console). Nightmare is the exception: its enemies come from Shangri-La, Call of the Dead and Moon, so the Mods menu
 only lets you tick it with those three packs installed (`needs` lines in its `mod.cfg`).
 
+**Free gun pack** (`mods/freeguns`): 15 guns with free models, each a copy of a Black Ops gun with the new model (the
+base gun's animations, sounds, damage and reloads): Zap Pistol (Ray Gun), Pulse SMG (MP5K), Ion Rifle (Commando), Plasma
+LMG (HK21), Rail Sniper (L96A1), Nova Cannon (China Lake) from Kenney's *Blaster Kit*; Service Pistol (CZ75), Magnum
+(Python), Compact SMG (MPL), AK Rifle (Galil), M4 Carbine (M16), Pump Shotgun (Stakeout), Sawed-Off (Olympia), Bolt
+Sniper (L96A1), Bullpup (FAMAS) from Quaternius' *Ultimate Gun Pack*. Both are CC0 (free for any use); thanks to
+[Kenney](https://kenney.nl) and [Quaternius](https://quaternius.com).
+
+- `tools/weaponkit/weaponkit.py` turns the OBJ models (`tools/weaponkit/sources`, the guns in `pack.json`) into Black
+  Ops' model format, textures, the asset list and `mod.csv` (`mods/freeguns/modtools`), and writes the engine's list
+  `mods/freeguns/weaponclones.txt` and the script's `_list.gsc`.
+- The models must be compiled into `mods\freeguns\mod.ff` with the official **Black Ops Mod Tools** (free on Steam
+  with the game: Library, show Tools). Run **Build free guns** in the game folder once: it finds the Mod Tools, copies
+  the models into them, runs their converter and linker and installs `mod.ff`. Its log is
+  `mods\freeguns\build_weapons.log`.
+- In the game the engine makes each gun from `weaponclones.txt` (`src/bgame/bg_mod_weapons.cpp`); without `mod.ff` it
+  makes none and the menu entry does nothing (a message says so).
+- Where the hands hold each gun is a guess until it is seen in the game: `anchor` in `pack.json` moves it.
+
 Not possible from a mod script, so not done:
 
 - **Weapons from other Call of Duty games** (World at War's own maps aside, Black Ops II, III and later). Their models

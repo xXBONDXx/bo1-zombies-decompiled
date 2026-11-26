@@ -1,0 +1,42 @@
+{
+  "about": "The free gun pack (mods/freeguns). Each gun is a copy of a Black Ops gun (base: its animations, sounds, damage, reloads) with a CC0 model. kit: where the model comes from; length: inches muzzle to stock; anchor: where the base gun's animations hold it, as fractions of the length from the rear and of the height from the bottom (tag_weapon); class / cost / vox: the weapon catalog (mods/_stack/maps/_modweapons.gsc). Run tools/weaponkit/weaponkit.py after a change.",
+  "kits": {
+    "kenney": { "credit": "Blaster Kit by Kenney, kenney.nl", "axes": "kenney", "texture": "map",
+                "material": "mtl_fg_kenney", "image": "fg_kenney_colormap", "image_source": "kenney/colormap.tga",
+                "anchor": [0.38, 0.5] },
+    "quaternius": { "credit": "Ultimate Gun Pack by Quaternius, quaternius.com", "axes": "quaternius", "texture": "palette",
+                    "anchor": [0.3, 0.55] }
+  },
+  "guns": [
+    { "name": "fg_zap_pistol", "title": "Zap Pistol", "kit": "kenney", "source": "kenney/blaster-b.obj", "model": "fg_zap_pistol",
+      "base": "ray_gun_zm", "base_upgraded": "ray_gun_upgraded_zm", "class": "special", "cost": 2500, "vox": "raygun", "length": 11 },
+    { "name": "fg_pulse_smg", "title": "Pulse SMG", "kit": "kenney", "source": "kenney/blaster-h.obj", "model": "fg_pulse_smg",
+      "base": "mp5k_zm", "base_upgraded": "mp5k_upgraded_zm", "class": "smg", "cost": 1200, "vox": "smg", "length": 18 },
+    { "name": "fg_ion_rifle", "title": "Ion Rifle", "kit": "kenney", "source": "kenney/blaster-n.obj", "model": "fg_ion_rifle",
+      "base": "commando_zm", "base_upgraded": "commando_upgraded_zm", "class": "rifle", "cost": 1800, "vox": "assault", "length": 28 },
+    { "name": "fg_plasma_lmg", "title": "Plasma LMG", "kit": "kenney", "source": "kenney/blaster-p.obj", "model": "fg_plasma_lmg",
+      "base": "hk21_zm", "base_upgraded": "hk21_upgraded_zm", "class": "mg", "cost": 2500, "vox": "mg", "length": 36 },
+    { "name": "fg_rail_sniper", "title": "Rail Sniper", "kit": "kenney", "source": "kenney/blaster-f.obj", "model": "fg_rail_sniper",
+      "base": "l96a1_zm", "base_upgraded": "l96a1_upgraded_zm", "class": "sniper", "cost": 2500, "vox": "sniper", "length": 44 },
+    { "name": "fg_nova_cannon", "title": "Nova Cannon", "kit": "kenney", "source": "kenney/blaster-m.obj", "model": "fg_nova_cannon",
+      "base": "china_lake_zm", "base_upgraded": "china_lake_upgraded_zm", "class": "launcher", "cost": 2000, "vox": "launcher", "length": 24 },
+    { "name": "fg_service_pistol", "title": "Service Pistol", "kit": "quaternius", "source": "quaternius/Pistol_1.obj", "model": "fg_service_pistol",
+      "base": "cz75_zm", "base_upgraded": "cz75_upgraded_zm", "class": "pistol", "cost": 800, "vox": "pistol", "length": 8, "anchor": [0.22, 0.6] },
+    { "name": "fg_magnum", "title": "Magnum", "kit": "quaternius", "source": "quaternius/Revolver_2.obj", "model": "fg_magnum",
+      "base": "python_zm", "base_upgraded": "python_upgraded_zm", "class": "pistol", "cost": 2200, "vox": "pistol", "length": 11, "anchor": [0.2, 0.6] },
+    { "name": "fg_compact_smg", "title": "Compact SMG", "kit": "quaternius", "source": "quaternius/SubmachineGun_1.obj", "model": "fg_compact_smg",
+      "base": "mpl_zm", "base_upgraded": "mpl_upgraded_zm", "class": "smg", "cost": 1000, "vox": "smg", "length": 14 },
+    { "name": "fg_ak_rifle", "title": "AK Rifle", "kit": "quaternius", "source": "quaternius/AssaultRifle_1.obj", "model": "fg_ak_rifle",
+      "base": "galil_zm", "base_upgraded": "galil_upgraded_zm", "class": "rifle", "cost": 1800, "vox": "assault", "length": 34 },
+    { "name": "fg_m4_carbine", "title": "M4 Carbine", "kit": "quaternius", "source": "quaternius/AssaultRifle2_1.obj", "model": "fg_m4_carbine",
+      "base": "m16_zm", "base_upgraded": "m16_gl_upgraded_zm", "class": "rifle", "cost": 1200, "vox": "burstrifle", "length": 32 },
+    { "name": "fg_pump_shotgun", "title": "Pump Shotgun", "kit": "quaternius", "source": "quaternius/Shotgun_1.obj", "model": "fg_pump_shotgun",
+      "base": "ithaca_zm", "base_upgraded": "ithaca_upgraded_zm", "class": "shotgun", "cost": 1500, "vox": "shotgun", "length": 40 },
+    { "name": "fg_sawed_off", "title": "Sawed-Off", "kit": "quaternius", "source": "quaternius/Shotgun_SawedOff.obj", "model": "fg_sawed_off",
+      "base": "rottweil72_zm", "base_upgraded": "rottweil72_upgraded_zm", "class": "shotgun", "cost": 500, "vox": "shotgun", "length": 22, "anchor": [0.22, 0.55] },
+    { "name": "fg_bolt_sniper", "title": "Bolt Sniper", "kit": "quaternius", "source": "quaternius/SniperRifle_1.obj", "model": "fg_bolt_sniper",
+      "base": "l96a1_zm", "base_upgraded": "l96a1_upgraded_zm", "class": "sniper", "cost": 2500, "vox": "sniper", "length": 46 },
+    { "name": "fg_bullpup", "title": "Bullpup", "kit": "quaternius", "source": "quaternius/Bullpup_1.obj", "model": "fg_bullpup",
+      "base": "famas_zm", "base_upgraded": "famas_upgraded_zm", "class": "rifle", "cost": 1800, "vox": "burstrifle", "length": 28, "anchor": [0.45, 0.55] }
+  ]
+}

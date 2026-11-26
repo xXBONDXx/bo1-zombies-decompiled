@@ -45,6 +45,11 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release --parallel -- /p:CL_MPCount=4 /v:minimal
 
+      # the free gun pack's models for the Mod Tools (tools/weaponkit: CC0 OBJ models -> xmodel_export, tga, gdt, mod.csv)
+      - name: Free gun pack sources
+        shell: pwsh
+        run: python tools/weaponkit/weaponkit.py
+
       - name: Package
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/package.ps1 -Out dist/BO1Zombies
