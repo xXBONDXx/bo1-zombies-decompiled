@@ -7,8 +7,9 @@ Decompiled engine code for Black Ops 1 Zombies, so mods can change the engine it
 1. Download **[BO1Zombies-Setup.exe](https://github.com/xXBONDXx/bo1-zombies-decompiled/releases/latest/download/BO1Zombies-Setup.exe)**
    (the latest build, on this repository's Releases page).
 2. Run it. It installs the game, puts **BO1 Zombies** on your desktop and starts it.
-3. The first start copies the files the game needs from your own Call of Duty: Black Ops install (Steam), once, about
-   11 GB. It finds Black Ops in your Steam libraries, or asks where it is. Your Black Ops install is only read.
+3. The first start makes the game's own copy of the Call of Duty: Black Ops files it needs, once, about 11 GB. It finds
+   Black Ops in your Steam libraries, or asks where it is (any copy of Black Ops works). After that BO1 Zombies is a
+   separate game in its own folder: it does not need Steam running, nor the Black Ops install, which is only read.
 
 The game opens at its own main menu: Zombies, Solo, pick a map. Uninstall it from Windows' Apps list.
 

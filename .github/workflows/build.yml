@@ -72,6 +72,7 @@ jobs:
           gh release delete latest-build --yes --cleanup-tag 2>$null
           $global:LASTEXITCODE = 0
           $notes = "Download BO1Zombies-Setup.exe and run it. It installs the game, puts BO1 Zombies on your desktop and starts it. " +
-                   "The first start copies the game files from your own Call of Duty: Black Ops install (Steam), once. " +
+                   "The first start makes the game's own copy of the Call of Duty: Black Ops files it needs (from Steam's install, or any " +
+                   "folder with Black Ops in it), once. After that it is a separate game: it does not need Steam or the Black Ops install. " +
                    "In the main menu press M for the Mods screen.`n`nBuilt from ${{ github.sha }} (run ${{ github.run_number }})."
           gh release create latest-build dist/BO1Zombies-Setup.exe --target "${{ github.sha }}" --title "BO1 Zombies (latest build)" --notes $notes --latest

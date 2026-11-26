@@ -492,9 +492,12 @@ static bool FirstStartSetup(const std::wstring &game)
             if ( src.empty() )
                 return false;
         }
-        std::wstring ask = L"First start: BO1 Zombies copies the files it needs from your Call of Duty: Black Ops install, "
-                           L"once (about 11 GB). Your Black Ops install is only read, never changed.\n\nBlack Ops found in:\n"
-                           + src + L"\n\nYes: copy from there.  No: pick another folder.  Cancel: not now.";
+        std::wstring ask = L"First start: BO1 Zombies makes its own copy of the Call of Duty: Black Ops files it needs "
+                           L"(about 11 GB), once. After that it is a separate game in its own folder: it does not use Steam "
+                           L"or your Black Ops install, which is only read now, never changed. You could even uninstall "
+                           L"Black Ops from Steam afterwards.\n\nBlack Ops found in:\n"
+                           + src + L"\n\nYes: copy from there.  No: pick another folder (any copy of Black Ops works, not "
+                           L"only Steam's).  Cancel: not now.";
         const int answer = MessageBoxW(NULL, ask.c_str(), kTitle, MB_YESNOCANCEL | MB_ICONQUESTION);
         if ( answer == IDCANCEL )
             return false;
