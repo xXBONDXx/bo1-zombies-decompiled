@@ -1,3 +1,4 @@
+#include <ui/ui_modmenu.h> // mod: the Mods menu
 #include "common.h"
 
 #include <string.h>
@@ -2988,8 +2989,20 @@ void __cdecl Com_LoadLevelFastFiles(char *mapName)
     extern bool g_modLazyModels;
     g_modLazyModels = bo1_mod_lazymodels->current.enabled;
     DB_SetModExtraZones("");
+    // mod: the Mods menu's command line says bo1_mod_zones "auto=<the most zones any map gets>" (the names there size
+    // the memory, physicalmemory.cpp): the zones come from the stacked mods' manifests for this map (mods/<name>/mod.cfg
+    // "zones", ui/ui_modmenu.cpp), since the map is picked after the mods. The dvar gets the list (the mods' scripts
+    // read it); "auto" is remembered for the next map.
+    static bool modZonesAuto;
+    if ( !I_strnicmp(bo1_mod_zones->current.string, "auto", 4) )
+        modZonesAuto = true;
+    if ( modZonesAuto && !spFrontEnd && !Com_IsMenuLevel(mapName) )
+    {
+        Dvar_SetString((dvar_s *)bo1_mod_zones, UI_ModMenu_ZonesForMap(mapName));
+        Com_Printf(16, "mod: bo1_mod_zones auto: '%s' for '%s'\n", bo1_mod_zones->current.string, mapName);
+    }
     if ( !spFrontEnd && !Com_IsMenuLevel(mapName) && FS_ModsActive() // mod: fs_game or fs_mods
-        && *bo1_mod_zones->current.string )
+        && *bo1_mod_zones->current.string && I_strnicmp(bo1_mod_zones->current.string, "auto", 4) )
     {
         const char *p = bo1_mod_zones->current.string;
         for ( int m = 0; m < BO1_MOD_ZONES_MAX && *p; ++m )

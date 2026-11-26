@@ -1,4 +1,5 @@
 #include "cl_scrn_mp.h"
+#include <ui/ui_modmenu.h> // mod: the Mods menu
 #include <game_sp/g_sp_measure.h>
 #include <gfx_d3d/r_font.h>
 #include <gfx_d3d/r_rendercmds.h>
@@ -121,6 +122,7 @@ void __cdecl CL_DrawScreen(int localClientNum)
         CG_DrawVersion();
     CG_DrawShaderWarming(); // zombies: SP 0x004075F9 (no-op in MP)
     CL_DrawModFpsCounter(); // mod
+    UI_ModMenu_Draw(localClientNum); // mod: the Mods menu and its entry on the main menu (ui/ui_modmenu.cpp)
     Con_DrawConsole(localClientNum);
     DevGui_Draw(localClientNum);
 }

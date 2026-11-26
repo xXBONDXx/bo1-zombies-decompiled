@@ -1,3 +1,4 @@
+#include <ui/ui_modmenu.h> // mod: the Mods menu
 #include "win_main.h"
 #include "win_net.h"
 #include <game_mp/g_main_mp.h>
@@ -1467,6 +1468,7 @@ void __cdecl    Sys_Quit()
     if ( !com_errorEntered )
         track_shutdown(0);
     Con_ShutdownChannels();
+    UI_ModMenu_RelaunchAtExit(); // mod: the Mods menu's Apply starts the game again, now that this one is shut down
     exit(0);
 }
 
@@ -2244,6 +2246,10 @@ int __stdcall WinMain(HINSTANCE__ *hInstance, HINSTANCE__ *hPrevInstance, char *
     char *v5; // eax
     //jpeg_decompress_struct *SCRIPT_DEBUGGER_SMOKE_TEST_SUCCESS_EXIT_CODE; // [esp+0h] [ebp-4h]
 
+    // mod: the mods picked in the game's Mods menu are + commands, and some are read before any dvar exists: a start
+    // without them starts the exe again with them (ui/ui_modmenu.cpp). Nothing else has run yet.
+    if ( Sys_ModMenu_RelaunchWithMods() )
+        return 0;
     // zombies: decide headless first, before anything can open a window
     s_headless = Sys_CmdlineIntValue(lpCmdLine, "bo1_headless") != 0;
     s_headlessClient = s_headless && Sys_CmdlineIntValue(lpCmdLine, "bo1_headless_client") != 0;

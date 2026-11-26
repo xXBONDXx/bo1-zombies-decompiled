@@ -1,3 +1,4 @@
+#include <ui/ui_modmenu.h> // mod: the Mods menu
 #include <game_sp/g_sp_loadgame.h>
 #include "cl_keys.h"
 #include <gfx_d3d/r_font.h>
@@ -2006,6 +2007,10 @@ LABEL_37:
             if ( key == 96 || key == 126 )
                 return;
         }
+        // mod: the Mods menu (ui/ui_modmenu.cpp): every key while it is open, its hotkey on the front end's main menu.
+        // Not while the console has the keyboard.
+        if ( (LocalClientUIGlobals->keyCatchers & 1) == 0 && UI_ModMenu_KeyEvent(localClientNum, key, down) )
+            return;
         cgameGlob = CG_GetLocalClientGlobals(localClientNum);
         locSelInputState = &playerKeys[localClientNum].locSelInputState;
         if ( (LocalClientUIGlobals->keyCatchers & 8) != 0 && down > 0 )
