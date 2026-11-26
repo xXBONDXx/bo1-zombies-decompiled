@@ -42,7 +42,7 @@ original.
 | --- | --- | --- |
 | Custom map | Replaces Five with a map built with the map kit (`mods/mapkit`) | Five |
 | Horde | The next round starts when the last zombie has spawned; up to 1024 zombies alive at once | every map |
-| Nightmare | Every special enemy from the first round, two difficulties | Five, Kino der Toten |
+| Nightmare | Every special enemy from the first round, two difficulties (needs the Annihilation, Escalation and Rezurrection packs) | Five, Kino der Toten |
 | Sandbox | Five as a test area with pads for every perk, power-up and weapon | Five |
 | Zombie counter | Hold Tab: zombies alive and left this round | every map |
 | No perk machines | Removes every perk machine | every map |
@@ -52,7 +52,7 @@ original.
 | More weapons | Every loaded gun in the box, plus World at War's classics | every map |
 | Wall weapons | Change what each wall buy sells (in-game edit mode, saved per map) | every map |
 | Mystery Box contents | Choose what the box gives, by kind or by name; box can stay put | every map |
-| Wonder Weapons Pack | Every Black Ops wonder weapon on every map | every map |
+| Wonder Weapons Pack | Every Black Ops wonder weapon on every map (each from its home map: DLC maps need their pack) | every map |
 | Pack-a-Box | Repair a broken box; it only gives Pack-a-Punched wonder weapons (needs the pack) | maps with 2+ box spots |
 
 A mod is a folder in `mods/` with a `mod.cfg` that describes it to the menu. To add your own, see

@@ -32,6 +32,7 @@
 #include <ui/keycodes.h>
 #include <gfx_d3d/r_font.h>
 #include <win32/win_main.h>
+#include <database/db_registry.h>
 #include <qcommon/threads.h>
 #include <win32/win_shared.h>
 
@@ -54,6 +55,7 @@ static int s_sel;
 static int s_top;
 static char s_savedState[4096]; // the selection when the menu opened
 static char s_message[256]; // an error under the list
+static char s_missing[MODM_MAX_MODS][192]; // the menu's mods: the packs a mod needs that are not installed ("needs")
 static char s_relaunch[2048]; // the command line Apply starts at exit ("" = none)
 static bool s_notRunning; // the saved selection is not what this exe was started with: Apply restarts even unchanged
 
@@ -466,6 +468,25 @@ static void ModMenu_Open()
     s_sel = 0;
     s_top = 0;
     s_message[0] = 0;
+    // the maps ("needs <zone>") a mod cannot run without: a DLC map pack the player does not have. Such a mod cannot be
+    // ticked; one the saved selection has is unticked (Apply then saves that).
+    for ( int m = 0; m < s_menuCount; ++m )
+    {
+        s_missing[m][0] = 0;
+        for ( int z = 0; z < s_menuMods[m].needCount; ++z )
+        {
+            if ( DB_FileExists(s_menuMods[m].needZones[z], FFD_DEFAULT) || strstr(s_missing[m], s_menuMods[m].needPacks[z]) )
+                continue;
+            if ( s_missing[m][0] )
+                I_strncat(s_missing[m], sizeof(s_missing[m]), ", ");
+            I_strncat(s_missing[m], sizeof(s_missing[m]), s_menuMods[m].needPacks[z]);
+        }
+        if ( s_missing[m][0] && s_menuMods[m].enabled )
+        {
+            ModManifest_SetEnabled(s_menuMods, s_menuCount, m, false);
+            Com_sprintf(s_message, sizeof(s_message), "%s was turned off: it needs %s.", s_menuMods[m].title, s_missing[m]);
+        }
+    }
     ModMenu_BuildRows();
     s_open = true;
 }
@@ -592,6 +613,12 @@ bool UI_ModMenu_KeyEvent(int localClientNum, int key, int down)
         {
             // ticking a mod can untick one above it (conflicts), which moves the rows: stay on this mod's row
             const int mod = row->mod;
+            if ( !s_menuMods[mod].enabled && s_missing[mod][0] )
+            {
+                Com_sprintf(s_message, sizeof(s_message), "%s needs %s (a map pack on Steam). Install it to use this mod.",
+                    s_menuMods[mod].title, s_missing[mod]);
+                break;
+            }
             ModManifest_SetEnabled(s_menuMods, s_menuCount, mod, !s_menuMods[mod].enabled);
             ModMenu_BuildRows();
             for ( int i = 0; i < s_rowCount; ++i )
@@ -763,7 +790,10 @@ static void ModMenu_DrawMenu(const ScreenPlacement *scrPlace)
             if ( mod->enabled )
                 UI_FillRect(scrPlace, left + 2.0f, y + 6.0f, 6.0f, 6.0f, 2, 2, accent);
             ModMenu_Text(scrPlace, mod->title, left + 18.0f, baseline, rowScale, mod->enabled ? white : color, 0);
-            ModMenu_Text(scrPlace, mod->mapCount ? mod->mapsLabel : "every map", right, baseline, smallScale, dim, 2);
+            if ( s_missing[row->mod][0] )
+                ModMenu_Text(scrPlace, "needs a DLC map pack", right, baseline, smallScale, red, 2);
+            else
+                ModMenu_Text(scrPlace, mod->mapCount ? mod->mapsLabel : "every map", right, baseline, smallScale, dim, 2);
         }
         else if ( row->type == MODROW_OPTION )
         {

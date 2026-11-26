@@ -226,6 +226,14 @@ bool ModManifest_Parse(ModInfo *mod, const char *text, char *err, int errSize)
                 return Modm_Fail(err, errSize, lineNum, "stack <mod>");
             Modm_Copy(mod->stacks[mod->stackCount++], MODM_NAME, line.words[1]);
         }
+        else if ( !Modm_Icmp(key, "needs") && args == 2 )
+        {
+            // needs <zone> "<the pack that has it>"
+            if ( mod->needCount >= MODM_MAX_STACKS || !Modm_SafeWord(line.words[1]) || strlen(line.words[1]) >= MODM_DVAR )
+                return Modm_Fail(err, errSize, lineNum, "needs <zone> \"<pack name>\" (at most 4)");
+            Modm_Copy(mod->needZones[mod->needCount], MODM_DVAR, line.words[1]);
+            Modm_Copy(mod->needPacks[mod->needCount++], 64, line.words[2]);
+        }
         else if ( !Modm_Icmp(key, "requires") && args == 1 )
         {
             if ( mod->requireCount >= MODM_MAX_STACKS || !ModManifest_ValidName(line.words[1]) )

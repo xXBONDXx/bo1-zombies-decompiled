@@ -48,6 +48,7 @@ zones zombie_pentagon zombie_temple zombie_coast if horde_enemy_napalm horde_ene
 | `order <n>` | Place in the list and in `fs_mods` (lower first; default 50). A mod that builds the map goes first (mapkit 10), rule changes after it (horde 20, nightmare 30), small add-ons last (zinfo 80, noperks 90). |
 | `gamedir <n>` | The mod may be `fs_game`: logs and saves go to `mods/<name>/`. Among the ticked mods the lowest number wins. Leave it out for small add-ons. |
 | `maps "<label>" <map> ...` | The mod only works on these maps. The label is shown in the list. On other maps the game leaves the mod's hooks and zones out. Without this line: every map. |
+| `needs <zone> "<pack>"` | The mod cannot run without that map's zone (a DLC map pack). The menu will not tick it when the file is missing and names the pack. |
 | `requires <mod>` | Needs that mod: ticking this one ticks it too, unticking it unticks this one. The menu says so under the description. |
 | `conflicts <mod>` | Cannot be on together with that mod: ticking one unticks the other. |
 | `stack <mod>` | Whenever this mod is on, that mod's folder is put on the search path too, even if it is not ticked. |
@@ -83,8 +84,15 @@ from a map that is not loaded is left out rather than breaking the game.
 | More weapons | Every loaded gun goes in the box; World at War's guns come from Der Riese (and Shi No Numa / Verruckt). |
 | Wall weapons | Edit mode: melee at a wall buy to change what it sells (aim + melee: back one, crouch + melee: the original). Saved per map in your config (`wallguns_<map>`), used from the next game. Or a random weapon on every wall. |
 | Mystery Box contents | The box picks from the map's list or every loaded weapon, by kind; the box can stay put. Console: `boxcontrol_only "ray_gun_zm thundergun_zm"` for an exact list. The box always offers at least 6 weapons (it leaves out what you already hold, and an empty choice would break it): with fewer picked, the map's own box weapons fill in. Grenades and equipment never come from the box. |
-| Wonder Weapons Pack | Thundergun, Gersch, Matryoshka (Ascension), Wave Gun, QED (Moon), Scavenger, V-R11 (Call of the Dead), 31-79 JGb215 (Shangri-La), Winter's Howl (Five), Wunderwaffe DG-2 (Der Riese), on every map. |
+| Wonder Weapons Pack | Thundergun (Kino der Toten), Winter's Howl (Five), Wave Gun, QED, Gersch (Moon), Scavenger, V-R11 (Call of the Dead), 31-79 JGb215 (Shangri-La), Wunderwaffe DG-2 (Der Riese), Matryoshka (Ascension, off by default), on every map. |
 | Pack-a-Box | A spare box location starts broken. Repair it and every spin gives a Pack-a-Punched wonder weapon you don't have. Needs the Wonder Weapons Pack. |
+
+**DLC map packs.** Black Ops on Steam comes with Kino der Toten and Five. The other zombie maps are DLC: First Strike
+(Ascension), Escalation (Call of the Dead), Annihilation (Shangri-La), Rezurrection (Moon, and the four World at War
+maps: Nacht der Untoten, Verruckt, Shi No Numa, Der Riese). A mod that borrows from a map you don't have still works,
+without that map's weapons: the game skips a map that is not installed (`mod: extra zone ... is not installed` in the
+console). Nightmare is the exception: its enemies come from Shangri-La, Call of the Dead and Moon, so the Mods menu
+only lets you tick it with those three packs installed (`needs` lines in its `mod.cfg`).
 
 Not possible from a mod script, so not done:
 

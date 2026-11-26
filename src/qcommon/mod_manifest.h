@@ -89,6 +89,9 @@ struct ModInfo
     ModSet offSets[MODM_MAX_SETS];
     int stackCount; // mods put in fs_mods together with this one
     char stacks[MODM_MAX_STACKS][MODM_NAME];
+    int needCount; // zones (maps) that must be installed, with the pack that has them: the menu refuses the mod without
+    char needZones[MODM_MAX_STACKS][MODM_DVAR];
+    char needPacks[MODM_MAX_STACKS][64];
     int requireCount; // mods that must be on whenever this one is (ModManifest_SetEnabled)
     char required[MODM_MAX_STACKS][MODM_NAME];
     int conflictCount; // mods that cannot be on together with this one (ModManifest_SetEnabled)

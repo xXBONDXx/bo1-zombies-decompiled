@@ -3004,23 +3004,41 @@ void __cdecl Com_LoadLevelFastFiles(char *mapName)
     if ( !spFrontEnd && !Com_IsMenuLevel(mapName) && FS_ModsActive() // mod: fs_game or fs_mods
         && *bo1_mod_zones->current.string && I_strnicmp(bo1_mod_zones->current.string, "auto", 4) )
     {
+        // mod: a zone that is not installed (a DLC map pack the player does not have) is left out: loading it would end
+        // the map with "Could not find zone". The mods check what they got (modweaponloaded, IsSubStr on this dvar),
+        // so the dvar is set to the zones really loaded.
+        static char loadedZones[BO1_MOD_ZONES_MAX * 64];
         const char *p = bo1_mod_zones->current.string;
-        for ( int m = 0; m < BO1_MOD_ZONES_MAX && *p; ++m )
+        int m = 0;
+        loadedZones[0] = 0;
+        while ( m < BO1_MOD_ZONES_MAX && *p )
         {
             while ( *p == ' ' )
                 ++p;
             int n = 0;
             while ( *p && *p != ' ' && n < 63 )
                 modZoneNames[m][n++] = *p++;
+            while ( *p && *p != ' ' )
+                ++p;
             modZoneNames[m][n] = 0;
             if ( !n )
                 break;
+            if ( !DB_FileExists(modZoneNames[m], FFD_DEFAULT) )
+            {
+                Com_Printf(16, "mod: extra zone '%s' is not installed (a DLC map pack?): left out\n", modZoneNames[m]);
+                continue;
+            }
             Com_Printf(16, "mod: extra zone '%s' after '%s'\n", modZoneNames[m], mapName);
             zoneInfo[zoneCount].name = modZoneNames[m];
             zoneInfo[zoneCount].allocFlags = 0x4000;
             zoneInfo[zoneCount++].freeFlags = 0;
+            if ( loadedZones[0] )
+                I_strncat(loadedZones, sizeof(loadedZones), " ");
+            I_strncat(loadedZones, sizeof(loadedZones), modZoneNames[m]);
+            ++m;
         }
-        DB_SetModExtraZones(bo1_mod_zones->current.string);
+        Dvar_SetString((dvar_s *)bo1_mod_zones, loadedZones);
+        DB_SetModExtraZones(loadedZones);
     }
     R_BeginRemoteScreenUpdate();
     DB_LoadXAssets(zoneInfo, zoneCount, 0);

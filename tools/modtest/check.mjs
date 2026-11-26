@@ -161,13 +161,14 @@ const sel = s => { writeFileSync(stateFile, s); return { args: run("args", state
 { // requires: ticking Pack-a-Box ticks the Wonder Weapons Pack; its zones then follow the pack's options' defaults
   const r = sel("on packabox\n");
   expect("requires", /^on wonderweapons$/m.test(r.state) && /^on packabox$/m.test(r.state), r.state);
-  expect("pack zones on Five", r.zones("zombie_pentagon") == "zombie_cosmodrome zombie_moon zombie_coast zombie_temple zombie_cod5_factory", r.zones("zombie_pentagon"));
-  expect("pack zones on Kino", r.zones("zombie_theater").split(" ").length == 6, r.zones("zombie_theater"));
+  expect("pack zones on Five", r.zones("zombie_pentagon") == "zombie_theater zombie_moon zombie_coast zombie_temple zombie_cod5_factory", r.zones("zombie_pentagon"));
+  expect("pack zones on Kino", r.zones("zombie_theater") == "zombie_pentagon zombie_moon zombie_coast zombie_temple zombie_cod5_factory", r.zones("zombie_theater"));
+  expect("pack zones elsewhere", r.zones("zombie_cod5_prototype").split(" ").length == 6, r.zones("zombie_cod5_prototype"));
   expect("pack memory names", /bo1_mod_zones auto=(\S+ ){5}\S+$/.test(r.args), r.args);
 }
 { // an option at its default is not on the command line, and its zone rule still counts (manifest default)
   const r = sel("on wonderweapons\nopt wonderweapons wonder_coast 0\n");
-  expect("default not written", !/wonder_moon|wonder_wavegun/.test(r.args) && /wonder_coast 0/.test(r.args), r.args);
+  expect("default not written", !/wonder_moon|wonder_wavegun|wonder_dolls/.test(r.args) && /wonder_coast 0/.test(r.args), r.args);
   expect("option off drops its zone", !/zombie_coast/.test(r.zones("zombie_pentagon")) && /zombie_moon/.test(r.zones("zombie_pentagon")), r.zones("zombie_pentagon"));
 }
 { // a default of a mod that is off counts for nothing (horde's specials stay off a map-kit map only when mapkit is on)
@@ -175,6 +176,12 @@ const sel = s => { writeFileSync(stateFile, s); return { args: run("args", state
   expect("other mod's default ignored", r.zones("zombie_pentagon") == "zombie_temple", r.zones("zombie_pentagon"));
   const k = sel("on horde\non mapkit\n");
   expect("unless", k.zones("zombie_pentagon") == "", k.zones("zombie_pentagon"));
+}
+{ // Matryoshka on top of every other group is a seventh map: refused; with one group off it fits
+  const r = sel("on wonderweapons\nopt wonderweapons wonder_dolls 1\n");
+  expect("seven maps refused", /^ERROR .*need 7 .*can load 6/.test(r.args), r.args);
+  const k = sel("on wonderweapons\nopt wonderweapons wonder_dolls 1\nopt wonderweapons wonder_babygun 0\n");
+  expect("dolls instead of the 31-79", !/^ERROR/.test(k.args) && /zombie_cosmodrome/.test(k.zones("zombie_pentagon")), k.args);
 }
 { // more than six other maps at once is refused with a message
   const r = sel("on wonderweapons\non moreweapons\nopt moreweapons moreweapons_waw2 1\n");
