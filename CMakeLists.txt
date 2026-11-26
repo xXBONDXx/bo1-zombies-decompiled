@@ -128,7 +128,7 @@ add_executable(BO1ZombiesLauncher WIN32
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/launcher.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/launcher.rc")
 set_target_properties(BO1ZombiesLauncher PROPERTIES OUTPUT_NAME "BO1 Zombies")
-target_link_libraries(BO1ZombiesLauncher PRIVATE shell32 ole32 advapi32 user32)
+target_link_libraries(BO1ZombiesLauncher PRIVATE comctl32 shell32 ole32 advapi32 user32)
 
 # Keep the build machine's folder out of the binary: source paths in asserts are trimmed to the project and the
 # PDB is referenced by file name only.

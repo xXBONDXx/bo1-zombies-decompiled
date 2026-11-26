@@ -1,14 +1,22 @@
-# Builds the game on a Windows machine and packages it as one download: "BO1Zombies" (a zip in the run's Artifacts).
-# Unzip it, double-click Setup.bat. Runs on every push, and by hand from the Actions tab (Run workflow).
+# Builds the game on a Windows machine and makes the installer, BO1Zombies-Setup.exe: one download, one double-click
+# (installer\BO1Zombies.iss). Each run uploads it as an artifact; a run of the branch named in PUBLISH_BRANCH also
+# publishes it as the release "BO1 Zombies (latest build)", so the download link stays the same:
+#   https://github.com/<owner>/<repo>/releases/latest/download/BO1Zombies-Setup.exe
+# Runs on every push, and by hand from the Actions tab (Run workflow).
 name: Build
 
 on:
   push:
   workflow_dispatch:
 
+env:
+  PUBLISH_BRANCH: claude/festive-bardeen-1wuoh2
+
 jobs:
   build:
     runs-on: windows-2022
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -41,8 +49,29 @@ jobs:
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/package.ps1 -Out dist/BO1Zombies
 
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q "/DAppVersion=1.0.${{ github.run_number }}" installer/BO1Zombies.iss
+          if (-not (Test-Path dist/BO1Zombies-Setup.exe)) { throw 'the installer was not made' }
+
       - uses: actions/upload-artifact@v4
         with:
-          name: BO1Zombies
-          path: dist/BO1Zombies
+          name: BO1Zombies-Setup
+          path: dist/BO1Zombies-Setup.exe
           if-no-files-found: error
+
+      - name: Publish the download
+        if: github.ref_name == env.PUBLISH_BRANCH
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-build --yes --cleanup-tag 2>$null
+          $global:LASTEXITCODE = 0
+          $notes = "Download BO1Zombies-Setup.exe and run it. It installs the game, puts BO1 Zombies on your desktop and starts it. " +
+                   "The first start copies the game files from your own Call of Duty: Black Ops install (Steam), once. " +
+                   "In the main menu press M for the Mods screen.`n`nBuilt from ${{ github.sha }} (run ${{ github.run_number }})."
+          gh release create latest-build dist/BO1Zombies-Setup.exe --target "${{ github.sha }}" --title "BO1 Zombies (latest build)" --notes $notes --latest

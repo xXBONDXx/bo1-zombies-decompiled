@@ -4,26 +4,32 @@ Decompiled engine code for Black Ops 1 Zombies, so mods can change the engine it
 
 ## Play
 
-1. Build the project (Visual Studio with the C++ desktop workload, CMake, and the June 2010 DirectX SDK):
+1. Download **[BO1Zombies-Setup.exe](https://github.com/xXBONDXx/bo1-zombies-decompiled/releases/latest/download/BO1Zombies-Setup.exe)**
+   (the latest build, on this repository's Releases page).
+2. Run it. It installs the game, puts **BO1 Zombies** on your desktop and starts it.
+3. The first start copies the files the game needs from your own Call of Duty: Black Ops install (Steam), once, about
+   11 GB. It finds Black Ops in your Steam libraries, or asks where it is. Your Black Ops install is only read.
 
-   ```bash
-   cmake -B build
-   ```
+The game opens at its own main menu: Zombies, Solo, pick a map. Uninstall it from Windows' Apps list.
 
-   ```bash
-   cmake --build build --config Release
-   ```
+Windows may warn that the installer is from an unknown publisher (it is not signed): choose "More info", then
+"Run anyway".
 
-2. Copy the original game's files next to the build, once (reads your Call of Duty: Black Ops install, about 11 GB):
+### Build it yourself
 
-   ```bash
-   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
-   ```
+The download is made by `.github/workflows/build.yml` on every push. To build on your own PC instead: Visual Studio
+2022 with the C++ desktop workload, and the June 2010 DirectX SDK.
 
-3. Put the game on your desktop: double-click `Install on Desktop.bat`. It copies `BO1 Zombies.exe` (built in step 1
-   from `tools/launcher`) to the desktop. Double-click that to play. `Play.bat` in this folder starts the game the same way.
+```bash
+cmake -B build -A Win32
+```
 
-The game opens at its own main menu: Zombies, Solo, pick a map.
+```bash
+cmake --build build --config Release
+```
+
+Then start `build\Release\BO1 Zombies.exe`: its first start copies the Black Ops files next to the game, as above.
+`Install on Desktop.bat` copies it to your desktop.
 
 ## Mods
 
