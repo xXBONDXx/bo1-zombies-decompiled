@@ -431,3 +431,5 @@ __BO1Zombies
 mods/freeguns/modtools/
 mods/freeguns/mod.ff
 mods/freeguns/build_weapons.log
+# the free gun pack's source models are OBJ (3D model) files, not compiler output
+!tools/weaponkit/sources/**/*.obj
