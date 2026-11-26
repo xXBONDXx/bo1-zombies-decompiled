@@ -1634,7 +1634,8 @@ void Scr_ModSetSavedDvar()
     }
     const dvar_s *dvar = Dvar_FindVar(name);
     if ( !dvar )
-        dvar = _Dvar_RegisterString(name, "", 1, "mod: a setting a mod script saved (modsetsaveddvar)");
+        dvar = _Dvar_RegisterString(name, "", 0x4000 | 1, "mod: a setting a mod script saved (modsetsaveddvar)"); // 0x4000: the
+                                                                                    // name is copied (it is a script string)
     else if ( !(dvar->flags & 1) )
         Dvar_AddFlags(dvar, 1);
     Dvar_SetString((dvar_s *)dvar, value); // an archived dvar marks the config for writing (Com_WriteConfiguration)

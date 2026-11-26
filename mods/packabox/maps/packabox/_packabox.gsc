@@ -50,6 +50,30 @@ main_start()
 			spare[spare.size] = chests[i];
 		}
 	}
+	// the box must keep a location it may start at (retail init_starting_chest_location: "start_chest" in the
+	// noteworthy, or start_exclude not 1)
+	keep = [];
+	for ( i = 0; i < spare.size; i++ )
+	{
+		capable = 0;
+		for ( j = 0; j < chests.size; j++ )
+		{
+			if ( chests[j] != spare[i] && can_start( chests[j] ) )
+			{
+				capable++;
+			}
+		}
+		if ( capable )
+		{
+			keep[keep.size] = spare[i];
+		}
+	}
+	spare = keep;
+	if ( !spare.size )
+	{
+		log( "every spare location is one the box needs to start at: no Pack-a-Box" );
+		return;
+	}
 	spot = price( "packabox_spot", 0 );
 	if ( spot >= 1 && spot <= spare.size )
 	{
@@ -74,6 +98,16 @@ main_start()
 		}
 	}
 	log( "location " + chest.script_noteworthy + " at " + chest.origin + ", " + level.packabox_weapons.size + " wonder weapons" );
+}
+
+
+can_start( chest )
+{
+	if ( IsDefined( chest.script_noteworthy ) && IsSubStr( chest.script_noteworthy, "start_chest" ) )
+	{
+		return true;
+	}
+	return !( IsDefined( chest.start_exclude ) && chest.start_exclude == 1 );
 }
 
 

@@ -82,7 +82,7 @@ from a map that is not loaded is left out rather than breaking the game.
 | Multipliers | Percentages for prices (wall guns and ammo, doors, debris, the box), points per hit and kill, starting points, zombies per round, zombie health, the speed ramp, power-up drops. |
 | More weapons | Every loaded gun goes in the box; World at War's guns come from Der Riese (and Shi No Numa / Verruckt). |
 | Wall weapons | Edit mode: melee at a wall buy to change what it sells (aim + melee: back one, crouch + melee: the original). Saved per map in your config (`wallguns_<map>`), used from the next game. Or a random weapon on every wall. |
-| Mystery Box contents | The box picks from the map's list or every loaded weapon, by kind; the box can stay put. Console: `boxcontrol_only "ray_gun_zm thundergun_zm"` for an exact list. |
+| Mystery Box contents | The box picks from the map's list or every loaded weapon, by kind; the box can stay put. Console: `boxcontrol_only "ray_gun_zm thundergun_zm"` for an exact list. The box always offers at least 6 weapons (it leaves out what you already hold, and an empty choice would break it): with fewer picked, the map's own box weapons fill in. Grenades and equipment never come from the box. |
 | Wonder Weapons Pack | Thundergun, Gersch, Matryoshka (Ascension), Wave Gun, QED (Moon), Scavenger, V-R11 (Call of the Dead), 31-79 JGb215 (Shangri-La), Winter's Howl (Five), Wunderwaffe DG-2 (Der Riese), on every map. |
 | Pack-a-Box | A spare box location starts broken. Repair it and every spin gives a Pack-a-Punched wonder weapon you don't have. Needs the Wonder Weapons Pack. |
 
@@ -102,6 +102,10 @@ Known limits, since none of this could be run before it shipped:
   Matryoshka) are set up the way their home map does it. Their client-side effects use numbers the host map may also
   use, so some effects (a zombie glowing, shrinking or swelling) can be missing or wrong. The weapons should still
   fire and kill.
+- **QED off Moon.** Some of its random effects are set up by Moon's doors, perks and power-ups; on another map it
+  picks among the rest.
+- **The first zombie of a round** can spawn in the same server frame as the round starts, before Multipliers scales
+  its health and the round's zombie count.
 - **31-79 JGb215 off Shangri-La.** It shrinks zombies into Shangri-La's small zombie models, which other maps may not
   have. If it misbehaves, turn off its group.
 

@@ -242,6 +242,17 @@ request( name, in_box )
 		level.modw_added[name] = true;
 		log( "include " + name + " in box " + in_box );
 	}
+	// a grenade the map does not have is registered the way its home map does: the retail give code then treats it
+	// as an offhand (is_offhand_weapon) and does not take the gun in the player's hands
+	kind = weapon_class( name );
+	if ( kind == "wondertac" )
+	{
+		register_tactical_grenade_for_level( name );
+	}
+	else if ( kind == "grenade" )
+	{
+		register_lethal_grenade_for_level( name );
+	}
 	else if ( in_box && IsDefined( level.modw_added[name] ) )
 	{
 		level.zombie_include_weapons[name] = true;
@@ -257,6 +268,7 @@ request( name, in_box )
 
 install()
 {
+	catalog_init(); // custom_add_weapons reads level.modw_added (mods/multiplier may install without requesting anything)
 	if ( IsDefined( level.modw_installed ) )
 	{
 		return;

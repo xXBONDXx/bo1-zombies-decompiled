@@ -29,7 +29,7 @@ kind( name )
 	{
 		return "wonder";
 	}
-	if ( c == "grenade" || c == "other" )
+	if ( c == "other" )
 	{
 		return "special";
 	}
@@ -43,6 +43,7 @@ apply()
 	wait 0.05;
 	if ( GetDvarInt( "boxcontrol_stay" ) )
 	{
+		level thread restore_movable( GetDvar( "magic_chest_movable" ) ); // the dvar outlives the game
 		SetDvar( "magic_chest_movable", "0" );
 		level.chest_min_move_usage = 1000000;
 	}
@@ -66,7 +67,9 @@ apply()
 		}
 		// the retail chooser calls the weapon's weighting function: only a weapon included the retail way has one
 		can = IsDefined( level.weapon_weighting_funcs ) && IsDefined( level.weapon_weighting_funcs[name] );
-		if ( maps\_modweapons::weapon_class( name ) == "equipment" )
+		// grenades and equipment are offhand items, not box weapons
+		c = maps\_modweapons::weapon_class( name );
+		if ( c == "equipment" || c == "grenade" || is_lethal_grenade( name ) || is_placeable_mine( name ) || is_equipment( name ) )
 		{
 			can = false;
 		}
@@ -86,9 +89,26 @@ apply()
 			list = list + " " + name;
 		}
 	}
+	// The retail chooser also leaves out what the user already has: a player holding every weapon of a short list
+	// would get an empty choice, a script error. With fewer than 6 weapons the map's own box weapons fill in (a player
+	// holds at most 3 guns and a tactical grenade, so 6 always leaves one).
+	fill_min = 6;
+	if ( count < fill_min )
+	{
+		for ( i = 0; i < keys.size && count < fill_min; i++ )
+		{
+			w = level.zombie_weapons[keys[i]];
+			if ( !w.is_in_box && w.boxcontrol_original )
+			{
+				w.is_in_box = true;
+				count++;
+				list = list + " " + keys[i] + "(filler)";
+			}
+		}
+		LogPrint( "boxcontrol: fewer than " + fill_min + " weapons with these settings: the map's own box weapons fill in\n" );
+	}
 	if ( !count )
 	{
-		// an empty box would break the retail chooser: keep the map's own list
 		for ( i = 0; i < keys.size; i++ )
 		{
 			level.zombie_weapons[keys[i]].is_in_box = level.zombie_weapons[keys[i]].boxcontrol_original;
@@ -97,4 +117,12 @@ apply()
 		return;
 	}
 	LogPrint( "boxcontrol: " + count + " weapons in the box:" + list + "\n" );
+}
+
+
+// retail sets magic_chest_movable each game except on Nacht der Untoten (_zombiemode.gsc init_dvars): put it back
+restore_movable( value )
+{
+	level waittill( "end_game" );
+	SetDvar( "magic_chest_movable", value );
 }
